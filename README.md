@@ -1,0 +1,4 @@
+ShopTune fine-tunes a small open-weight LLM (3–8B) into one multi-task e-commerce model, proves it beats prompting a base model, and serves it as a production API. One adapter handles three retail tasks:
+1.  Product attribute extraction — messy seller title + description in, strict JSON (brand, color, material, size, category) out. This powers faceted search and catalog cleanup.
+2.  Search relevance grading — shopper query + product in, label out (Exact / Substitute / Complement / Irrelevant) with a one-line reason. This powers search re-ranking.
+3.  Grounded product Q&A — customer question + product facts (retrieved from a catalog) in, a short answer that uses only those facts, or "I don't know".
