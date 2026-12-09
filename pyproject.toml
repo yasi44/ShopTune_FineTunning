@@ -1,0 +1,30 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "shoptune"
+version = "0.1.0"
+description = "Multi-task LLM fine-tuning for e-commerce"
+requires-python = ">=3.11"
+dependencies = [
+    "hydra-core",
+    "omegaconf",
+    "structlog",
+    "typer",
+    "pydantic",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest",
+    "pytest-cov",
+    "ruff",
+    "black",
+    "mypy",
+    "pre-commit",
+]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+include = ["shoptune*"]
