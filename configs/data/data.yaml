@@ -1,0 +1,14 @@
+# raw_dir: Directory where original source files are downloaded.
+raw_dir: data/raw
+
+# processed_dir: Directory where normalized and split JSONL files are written.
+processed_dir: data/processed
+
+# train_examples_per_task: Target training examples for each task in full mode.
+train_examples_per_task: 15000
+
+# val_examples_per_task: Target validation examples for each task in full mode.
+val_examples_per_task: 1000
+
+# test_examples_per_task: Target frozen test examples for each task in full mode.
+test_examples_per_task: 1000

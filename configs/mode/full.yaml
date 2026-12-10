@@ -1,0 +1,21 @@
+# @package _global_
+
+# mode: Selects the full data and hardware configuration.
+mode:
+  name: full
+
+# model: Uses a 7-8B instruct model suitable for a 24 GB GPU.
+model:
+  name: Qwen2.5-7B-Instruct
+  revision: null
+  trust_remote_code: false
+
+# data: Uses the full target sizes defined in the project specification.
+data:
+  train_examples_per_task: 15000
+  val_examples_per_task: 1000
+  test_examples_per_task: 1000
+
+# train: Sets a baseline batch size for the eventual full-mode training stage.
+train:
+  batch_size: 1

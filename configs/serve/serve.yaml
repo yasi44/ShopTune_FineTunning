@@ -1,0 +1,8 @@
+# host: Network interface on which the API server listens.
+host: 127.0.0.1
+
+# port: TCP port on which the API server listens.
+port: 8000
+
+# max_input_tokens: Maximum input length accepted by the serving stack.
+max_input_tokens: 2048

@@ -1,0 +1,21 @@
+# @package _global_
+
+# mode: Selects the lightweight smoke configuration.
+mode:
+  name: smoke
+
+# model: Uses a small instruct model that can run on CPU or a free Colab T4.
+model:
+  name: Qwen2.5-0.5B-Instruct
+  revision: null
+  trust_remote_code: false
+
+# data: Limits smoke experiments to roughly 500 examples without changing full targets.
+data:
+  train_examples_per_task: 500
+  val_examples_per_task: 100
+  test_examples_per_task: 100
+
+# train: Keeps smoke training CPU-friendly and resource-light.
+train:
+  batch_size: 1

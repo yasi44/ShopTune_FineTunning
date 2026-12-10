@@ -1,0 +1,12 @@
+# defaults: Compose the root configuration from one config in every group.
+defaults:
+  - data: data
+  - model: model
+  - train: train
+  - eval: eval
+  - serve: serve
+  - mode: smoke
+  - _self_
+
+# project_name: Identifies this run in logs and experiment trackers.
+project_name: shoptune

@@ -1,0 +1,8 @@
+# split: Dataset split that the evaluation harness loads.
+split: test
+
+# seed: Random seed used for reproducible evaluation and bootstrap sampling.
+seed: 42
+
+# batch_size: Number of evaluation examples processed per batch.
+batch_size: 8

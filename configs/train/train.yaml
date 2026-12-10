@@ -1,0 +1,11 @@
+# seed: Random seed used to initialize reproducible experiments.
+seed: 42
+
+# output_dir: Directory for adapters, checkpoints, logs, and other run artifacts.
+output_dir: outputs
+
+# batch_size: Number of samples per device used by the training loop.
+batch_size: 1
+
+# learning_rate: Optimizer learning rate placeholder for later training phases.
+learning_rate: 0.0002

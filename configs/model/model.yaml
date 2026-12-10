@@ -1,0 +1,8 @@
+# name: Hugging Face model identifier used for loading the instruct model.
+name: Qwen2.5-7B-Instruct
+
+# revision: Optional model revision or commit to pin for reproducibility.
+revision: null
+
+# trust_remote_code: Whether Transformers may execute model-provided custom code.
+trust_remote_code: false
