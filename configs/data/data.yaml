@@ -4,6 +4,9 @@ raw_dir: data/raw
 # processed_dir: Directory where normalized and split JSONL files are written.
 processed_dir: data/processed
 
+# interim_dir: Directory for source-normalized JSONL records and catalog facts.
+interim_dir: data/interim
+
 # train_examples_per_task: Target training examples for each task in full mode.
 train_examples_per_task: 15000
 
@@ -15,3 +18,7 @@ test_examples_per_task: 1000
 
 # download_sample_size: Per-file row limit in smoke mode; null downloads full source files.
 download_sample_size: null
+
+# amazon_metadata_categories: Product metadata categories to download from Amazon Reviews 2023.
+amazon_metadata_categories:
+  - All_Beauty

@@ -16,6 +16,7 @@ htmlcov/
 
 # Project data and outputs
 data/raw/
+data/interim/
 data/processed/
 outputs/
 mlruns/

@@ -9,6 +9,8 @@ Outputs:
 
 import hashlib
 import json
+from collections.abc import Iterator
+from typing import Any
 
 import pandas as pd
 import pytest
@@ -34,7 +36,7 @@ class FakeStreamingDataset:
         [{'id': 1}]
     """
 
-    def __init__(self, rows: list[dict[str, int | str]]) -> None:
+    def __init__(self, rows: list[dict[str, Any]]) -> None:
         """Store sample rows for the test double.
 
         Args:
@@ -51,7 +53,7 @@ class FakeStreamingDataset:
         """
         self.rows = rows
 
-    def take(self, count: int) -> list[dict[str, int | str]]:
+    def take(self, count: int) -> list[dict[str, Any]]:
         """Return at most the requested number of rows.
 
         Args:
@@ -68,6 +70,23 @@ class FakeStreamingDataset:
             [{'id': 1}]
         """
         return self.rows[:count]
+
+    def __iter__(self) -> Iterator[dict[str, Any]]:
+        """Iterate all rows so product samples can match sampled examples.
+
+        Args:
+            None.
+
+        Returns:
+            An iterator over the stored source rows.
+
+        Raises:
+            None.
+
+        Example:
+            See ``test_smoke_download_writes_sampled_files_and_checksums``.
+        """
+        return iter(self.rows)
 
 
 def test_smoke_download_writes_sampled_files_and_checksums(tmp_path, monkeypatch):
@@ -114,7 +133,27 @@ def test_smoke_download_writes_sampled_files_and_checksums(tmp_path, monkeypatch
         assert split == "train"
         assert streaming is True
         url = data_files["train"]
-        rows = [{"row": index, "source": file_format} for index in range(5)]
+        if url.endswith("shopping_queries_dataset_examples.parquet"):
+            rows = [
+                {
+                    "row": index,
+                    "product_id": f"product-{index}",
+                    "product_locale": "us",
+                }
+                for index in range(5)
+            ]
+        elif url.endswith("shopping_queries_dataset_products.parquet"):
+            rows = [
+                {
+                    "row": index,
+                    "product_id": f"product-{index}",
+                    "product_locale": "us",
+                    "product_title": f"Product {index}",
+                }
+                for index in range(5)
+            ]
+        else:
+            rows = [{"row": index, "source": file_format} for index in range(5)]
         if url.endswith(".csv"):
             rows = [{"row": index, "source": "csv"} for index in range(5)]
         return FakeStreamingDataset(rows)
@@ -157,6 +196,110 @@ def test_smoke_and_full_modes_select_configured_sample_sizes():
 
     assert smoke_config.data.download_sample_size == 500
     assert full_config.data.download_sample_size is None
+    assert list(smoke_config.data.amazon_metadata_categories) == ["All_Beauty"]
+    assert list(full_config.data.amazon_metadata_categories) == ["All_Beauty"]
+
+
+def test_hugging_face_downloaders_filter_and_export_smoke_jsonl(tmp_path, monkeypatch):
+    """Export filtered ECInstruct and category metadata with checksums.
+
+    Args:
+        tmp_path: pytest fixture for isolated source directories.
+        monkeypatch: pytest fixture for replacing Hugging Face access.
+
+    Returns:
+        None.
+
+    Raises:
+        AssertionError: If source selection, JSONL output, or manifests are wrong.
+
+    Example:
+        See test implementation.
+    """
+    calls: list[tuple[str, str | None, bool]] = []
+
+    def fake_load_dataset(
+        dataset_id: str,
+        dataset_config: str | None = None,
+        *,
+        streaming: bool,
+    ) -> dict[str, FakeStreamingDataset]:
+        """Return source-shaped streaming rows without accessing the network.
+
+        Args:
+            dataset_id: Hugging Face dataset repository ID.
+            dataset_config: Optional dataset config supplied by the downloader.
+            streaming: Whether the downloader requested streaming mode.
+
+        Returns:
+            A fake split-to-rows mapping.
+
+        Raises:
+            AssertionError: If an unexpected repository is requested.
+
+        Example:
+            See test implementation.
+        """
+        calls.append((dataset_id, dataset_config, streaming))
+        if dataset_id == download.ECINSTRUCT_ID:
+            return {
+                "train": FakeStreamingDataset(
+                    [
+                        {"task": "Multiclass_Product_Classification", "input": "skip"},
+                        {"task": "Attribute_Value_Extraction", "input": "keep"},
+                        {"task": "Attribute_Value_Extraction", "input": "sample_limit"},
+                    ]
+                )
+            }
+        if dataset_id == download.AMAZON_ID:
+            return {
+                "full": FakeStreamingDataset(
+                    [
+                        {"parent_asin": "asin-1", "title": "Product one"},
+                        {"parent_asin": "asin-2", "title": "Product two"},
+                    ]
+                )
+            }
+        raise AssertionError(f"Unexpected dataset: {dataset_id}")
+
+    monkeypatch.setattr(download, "load_dataset", fake_load_dataset)
+    ecinstruct_dir = tmp_path / "ecinstruct"
+    amazon_dir = tmp_path / "amazon" / "All_Beauty"
+    ecinstruct_manifest_path = download.download_ecinstruct(ecinstruct_dir, sample_size=1)
+    amazon_manifest_path = download.download_amazon_metadata(
+        amazon_dir,
+        category="All_Beauty",
+        sample_size=1,
+    )
+
+    ecinstruct_rows = [
+        json.loads(line)
+        for line in (ecinstruct_dir / "train.jsonl").read_text(encoding="utf-8").splitlines()
+    ]
+    amazon_rows = [
+        json.loads(line)
+        for line in (amazon_dir / "full.jsonl").read_text(encoding="utf-8").splitlines()
+    ]
+    ecinstruct_manifest = json.loads(ecinstruct_manifest_path.read_text(encoding="utf-8"))
+    amazon_manifest = json.loads(amazon_manifest_path.read_text(encoding="utf-8"))
+
+    assert len(ecinstruct_rows) == len(amazon_rows) == 1
+    assert ecinstruct_rows[0]["task"] == "Attribute_Value_Extraction"
+    assert amazon_rows[0]["parent_asin"] == "asin-1"
+    assert ecinstruct_manifest["selection"] == "task == Attribute_Value_Extraction"
+    assert amazon_manifest["license"] == "Not specified by the dataset card"
+    assert calls == [
+        (download.ECINSTRUCT_ID, None, True),
+        (download.AMAZON_ID, "raw_meta_All_Beauty", True),
+    ]
+    for manifest, directory in (
+        (ecinstruct_manifest, ecinstruct_dir),
+        (amazon_manifest, amazon_dir),
+    ):
+        for record in manifest["files"]:
+            file_bytes = (directory / record["path"]).read_bytes()
+            assert hashlib.sha256(file_bytes).hexdigest() == record["sha256"]
+            assert record["rows"] == 1
 
 
 def test_download_esci_rejects_non_positive_sample_size(tmp_path):
