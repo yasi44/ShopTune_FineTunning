@@ -13,10 +13,10 @@ Outputs:
 import importlib.metadata
 import platform
 import subprocess
-from datetime import datetime, timezone
+from collections.abc import Sequence
+from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any, Sequence
-
+from typing import Any
 
 DEFAULT_PACKAGES: tuple[str, ...] = (
     "hydra-core",
@@ -87,5 +87,5 @@ def collect_run_info(package_names: Sequence[str] | None = None) -> dict[str, An
         "git_commit": get_git_commit(),
         "python_version": platform.python_version(),
         "packages": package_versions,
-        "timestamp": datetime.now(timezone.utc).isoformat(),
+        "timestamp": datetime.now(UTC).isoformat(),
     }

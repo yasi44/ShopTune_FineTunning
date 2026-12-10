@@ -11,8 +11,8 @@ Outputs:
     An OmegaConf ``DictConfig`` containing the merged configuration.
 """
 
+from collections.abc import Sequence
 from pathlib import Path
-from typing import Sequence
 
 from hydra import compose, initialize_config_dir
 from omegaconf import DictConfig, OmegaConf

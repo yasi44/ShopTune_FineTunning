@@ -11,6 +11,7 @@ Outputs:
     The seed is logged after all available RNGs are configured.
 """
 
+import importlib
 import random
 
 from shoptune.utils.logging import get_logger
@@ -35,14 +36,13 @@ def set_seed(seed: int, log_level: str | int = "INFO") -> None:
     random.seed(seed)
 
     try:
-        import numpy as np
-
-        np.random.seed(seed)
+        numpy = importlib.import_module("numpy")
+        numpy.random.seed(seed)
     except ImportError:
         pass
 
     try:
-        import torch
+        torch = importlib.import_module("torch")
 
         torch.manual_seed(seed)
         if torch.cuda.is_available():

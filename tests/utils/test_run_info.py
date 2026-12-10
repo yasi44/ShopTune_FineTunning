@@ -63,4 +63,3 @@ def test_collect_run_info_has_expected_metadata():
     assert info["packages"] == {"demo-package": "1.2.3"}
     assert isinstance(info["python_version"], str)
     datetime.fromisoformat(info["timestamp"])
-
