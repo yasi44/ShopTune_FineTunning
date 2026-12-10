@@ -15,6 +15,7 @@ data:
   train_examples_per_task: 500
   val_examples_per_task: 100
   test_examples_per_task: 100
+  download_sample_size: 500
 
 # train: Keeps smoke training CPU-friendly and resource-light.
 train:

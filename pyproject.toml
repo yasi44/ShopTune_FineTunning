@@ -13,6 +13,11 @@ dependencies = [
     "structlog",
     "typer",
     "pydantic",
+    "datasets",
+    "pandas",
+    "pyarrow",
+    "aiohttp",
+    "requests",
 ]
 
 [project.optional-dependencies]
@@ -47,3 +52,7 @@ strict = true
 warn_unused_ignores = true
 warn_redundant_casts = true
 warn_unreachable = true
+
+[[tool.mypy.overrides]]
+module = ["datasets.*", "pandas.*"]
+ignore_missing_imports = true
