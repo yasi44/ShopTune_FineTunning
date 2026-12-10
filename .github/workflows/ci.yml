@@ -5,18 +5,18 @@ on:
   pull_request:
 
 jobs:
-  test:
-    runs-on: ubuntu-latest
+  test: # name of the job
+    runs-on: ubuntu-latest # The operating system where the job runs.
     steps:
-      - name: Check out repository
+      - name: Check out repository # Downloads your GitHub repository into the runner so GitHub can access your code.
         uses: actions/checkout@v4
 
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v5 # Installs/configures Python.
         with:
           python-version: "3.11"
-          cache: pip
-          cache-dependency-path: pyproject.toml
+          cache: pip # Caches downloaded Python packages to speed up future runs.
+          cache-dependency-path: pyproject.toml # Uses pyproject.toml to determine when the dependency cache needs updating
 
       - name: Install project and development dependencies
         run: python -m pip install -e ".[dev]"
