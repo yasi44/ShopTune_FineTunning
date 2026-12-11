@@ -8,7 +8,11 @@ Outputs:
 """
 
 import json
+from pathlib import Path
 
+import pytest
+
+from shoptune.data import dedup as dedup_module
 from shoptune.data.dedup import check_leakage, deduplicate_file, exact_dedup, near_dedup
 from shoptune.data.io import read_jsonl, write_jsonl
 from shoptune.data.schemas import Example
@@ -184,3 +188,41 @@ def test_deduplicate_file_writes_rows_and_duplicate_report(tmp_path):
     assert report["exact_duplicates_removed"] == 1
     assert report["near_duplicates_removed"] == 1
     assert json.loads(report_path.read_text(encoding="utf-8")) == report
+
+
+def test_deduplicate_cli_accepts_pii_scrubbed_input(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
+    """Allow the DVC pipeline to deduplicate PII-scrubbed examples.
+
+    Args:
+        monkeypatch: pytest fixture replacing the file-processing function.
+        tmp_path: Temporary directory used for the scrubbed input path.
+
+    Returns:
+        None.
+
+    Raises:
+        AssertionError: If the input override is ignored.
+
+    Example:
+        See test implementation.
+    """
+    scrubbed_input = tmp_path / "pii_scrubbed.jsonl"
+    captured_paths: list[Path] = []
+
+    def fake_deduplicate_file(
+        input_path: Path,
+        output_path: Path,
+        report_path: Path,
+        threshold: float,
+    ) -> dict[str, int | float]:
+        del output_path, report_path, threshold
+        captured_paths.append(input_path)
+        return {"input_rows": 0}
+
+    monkeypatch.setattr(dedup_module, "deduplicate_file", fake_deduplicate_file)
+    dedup_module.deduplicate(input_path=scrubbed_input)
+
+    assert captured_paths == [scrubbed_input]

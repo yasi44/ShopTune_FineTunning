@@ -9,11 +9,13 @@ Outputs:
 
 import hashlib
 import json
-from collections.abc import Iterator
+from collections.abc import Iterator, Sequence
+from pathlib import Path
 from typing import Any
 
 import pandas as pd
 import pytest
+from omegaconf import DictConfig
 
 from shoptune.data import download
 from shoptune.utils.config import load_config
@@ -198,6 +200,60 @@ def test_smoke_and_full_modes_select_configured_sample_sizes():
     assert full_config.data.download_sample_size is None
     assert list(smoke_config.data.amazon_metadata_categories) == ["All_Beauty"]
     assert list(full_config.data.amazon_metadata_categories) == ["All_Beauty"]
+
+
+def test_download_uses_configured_mode_unless_explicitly_overridden(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Use Hydra's active mode by default and retain the explicit CLI override.
+
+    Args:
+        monkeypatch: Fixture for replacing config and network download functions.
+
+    Returns:
+        None.
+
+    Raises:
+        AssertionError: If mode selection does not reach the download helpers.
+
+    Example:
+        See test implementation.
+    """
+    configured_full = load_config(["mode=full"])
+    configured_smoke = load_config(["mode=smoke"])
+    config_overrides: list[Sequence[str] | None] = []
+    sample_sizes: list[int | None] = []
+
+    def fake_load_config(overrides: Sequence[str] | None = None) -> DictConfig:
+        config_overrides.append(overrides)
+        return configured_full if overrides is None else configured_smoke
+
+    def fake_download(
+        output_dir: Path,
+        sample_size: int | None = None,
+    ) -> Path:
+        sample_sizes.append(sample_size)
+        return output_dir / "SOURCE.json"
+
+    def fake_download_amazon(
+        output_dir: Path,
+        category: str,
+        sample_size: int | None = None,
+    ) -> Path:
+        del category
+        sample_sizes.append(sample_size)
+        return output_dir / "SOURCE.json"
+
+    monkeypatch.setattr(download, "load_config", fake_load_config)
+    monkeypatch.setattr(download, "download_esci", fake_download)
+    monkeypatch.setattr(download, "download_ecinstruct", fake_download)
+    monkeypatch.setattr(download, "download_amazon_metadata", fake_download_amazon)
+
+    download.download()
+    download.download(mode="smoke")
+
+    assert config_overrides == [None, ["mode=smoke"]]
+    assert sample_sizes == [None, None, None, 500, 500, 500]
 
 
 def test_hugging_face_downloaders_filter_and_export_smoke_jsonl(tmp_path, monkeypatch):

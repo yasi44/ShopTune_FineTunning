@@ -31,6 +31,7 @@ dev = [
     "black",
     "mypy",
     "pre-commit",
+    "dvc",
 ]
 
 [tool.setuptools.packages.find]

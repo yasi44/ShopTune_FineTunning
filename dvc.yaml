@@ -1,0 +1,154 @@
+stages:
+  download:
+    cmd: python -m shoptune.data.download
+    deps:
+      - src/shoptune/data/download.py
+      - src/shoptune/utils/config.py
+      - pyproject.toml
+    params:
+      - configs/config.yaml:
+          - defaults
+      - configs/data/data.yaml:
+          - raw_dir
+          - amazon_metadata_categories
+          - download_sample_size
+      - configs/mode/smoke.yaml:
+          - data
+      - configs/mode/full.yaml:
+          - data
+    outs:
+      - data/raw
+
+  normalize:
+    cmd: python -m shoptune.data.normalize
+    deps:
+      - data/raw
+      - src/shoptune/data/normalize.py
+      - src/shoptune/data/prompts.py
+      - src/shoptune/data/schemas.py
+      - src/shoptune/data/io.py
+      - src/shoptune/utils/config.py
+      - pyproject.toml
+    params:
+      - configs/config.yaml:
+          - defaults
+      - configs/data/data.yaml:
+          - raw_dir
+          - interim_dir
+    outs:
+      - data/interim/normalized.jsonl
+      - data/interim/catalog.jsonl
+
+  clean:
+    cmd: python -m shoptune.data.clean
+    deps:
+      - data/interim/normalized.jsonl
+      - src/shoptune/data/clean.py
+      - src/shoptune/data/schemas.py
+      - src/shoptune/data/io.py
+      - src/shoptune/utils/config.py
+      - pyproject.toml
+    params:
+      - configs/config.yaml:
+          - defaults
+      - configs/data/data.yaml:
+          - interim_dir
+          - reports_dir
+          - max_system_chars
+          - max_input_chars
+          - max_output_chars
+    outs:
+      - data/interim/cleaned.jsonl
+      - data/reports/clean_report.json
+
+  pii:
+    cmd: python -m shoptune.data.pii
+    deps:
+      - data/interim/cleaned.jsonl
+      - data/interim/catalog.jsonl
+      - src/shoptune/data/pii.py
+      - src/shoptune/data/schemas.py
+      - src/shoptune/data/io.py
+      - src/shoptune/utils/config.py
+      - pyproject.toml
+    params:
+      - configs/config.yaml:
+          - defaults
+      - configs/data/data.yaml:
+          - interim_dir
+          - reports_dir
+    outs:
+      - data/interim/pii_scrubbed.jsonl
+      - data/interim/catalog_pii_scrubbed.jsonl
+      - data/reports/pii_report.json
+
+  dedup:
+    cmd: python -m shoptune.data.dedup --input-path data/interim/pii_scrubbed.jsonl
+    deps:
+      - data/interim/pii_scrubbed.jsonl
+      - src/shoptune/data/dedup.py
+      - src/shoptune/data/schemas.py
+      - src/shoptune/data/io.py
+      - src/shoptune/utils/config.py
+      - pyproject.toml
+    params:
+      - configs/config.yaml:
+          - defaults
+      - configs/data/data.yaml:
+          - interim_dir
+          - reports_dir
+          - near_duplicate_threshold
+    outs:
+      - data/interim/deduped.jsonl
+      - data/reports/dedup_report.json
+
+  split:
+    cmd: python -m shoptune.data.split
+    deps:
+      - data/interim/deduped.jsonl
+      - src/shoptune/data/split.py
+      - src/shoptune/data/dedup.py
+      - src/shoptune/data/schemas.py
+      - src/shoptune/data/io.py
+      - src/shoptune/utils/config.py
+      - pyproject.toml
+    params:
+      - configs/config.yaml:
+          - defaults
+      - configs/data/data.yaml:
+          - interim_dir
+          - processed_dir
+          - near_duplicate_threshold
+      - configs/mode/smoke.yaml:
+          - data
+      - configs/mode/full.yaml:
+          - data
+      - configs/train/train.yaml:
+          - seed
+    outs:
+      - data/processed
+
+  stats:
+    cmd: python -m shoptune.data.stats
+    deps:
+      - data/processed
+      - data/raw
+      - src/shoptune/data/stats.py
+      - src/shoptune/data/schemas.py
+      - src/shoptune/data/io.py
+      - src/shoptune/utils/config.py
+      - pyproject.toml
+    params:
+      - configs/config.yaml:
+          - defaults
+      - configs/data/data.yaml:
+          - raw_dir
+          - processed_dir
+          - reports_dir
+    outs:
+      - data/reports/data_card.md
+      - data/reports/task_split_counts.png
+      - data/reports/task_b_label_distribution.png
+      - data/reports/input_length_histograms.png
+      - data/reports/task_a_attribute_coverage.png
+      - DATA_CARD.md

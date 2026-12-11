@@ -17,7 +17,7 @@ import re
 import unicodedata
 from collections.abc import Iterable, Mapping
 from pathlib import Path
-from typing import Any
+from typing import Annotated, Any
 
 import typer
 from datasketch import MinHash, MinHashLSH
@@ -456,11 +456,16 @@ app = typer.Typer(no_args_is_help=True)
 
 
 @app.command()
-def deduplicate() -> None:
-    """Deduplicate the configured cleaned Example JSONL file.
+def deduplicate(
+    input_path: Annotated[
+        Path | None,
+        typer.Option(help="Override the configured cleaned input JSONL file."),
+    ] = None,
+) -> None:
+    """Deduplicate the configured or overridden Example JSONL file.
 
     Args:
-        None.
+        input_path: Optional input override, used by the DVC pipeline after PII scrubbing.
 
     Returns:
         None.
@@ -470,12 +475,12 @@ def deduplicate() -> None:
         ValueError: If the input JSONL or configured threshold is invalid.
 
     Example:
-        ``python -m shoptune.data.dedup``
+        ``python -m shoptune.data.dedup --input-path data/interim/pii_scrubbed.jsonl``
     """
     config = load_config()
     interim_dir = Path(config.data.interim_dir)
     deduplicate_file(
-        input_path=interim_dir / "cleaned.jsonl",
+        input_path=input_path or interim_dir / "cleaned.jsonl",
         output_path=interim_dir / "deduped.jsonl",
         report_path=Path(config.data.reports_dir) / "dedup_report.json",
         threshold=float(config.data.near_duplicate_threshold),

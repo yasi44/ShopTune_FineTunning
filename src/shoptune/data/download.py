@@ -20,7 +20,7 @@ from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 from urllib.request import urlopen
 
 import pandas as pd
@@ -557,12 +557,15 @@ app = typer.Typer(no_args_is_help=True)
 
 @app.command()
 def download(
-    mode: str = typer.Option("smoke", help="Configuration mode: smoke or full."),
+    mode: Annotated[
+        str | None,
+        typer.Option(help="Override the configured mode: smoke or full."),
+    ] = None,
 ) -> None:
-    """Download all configured sources using the selected Hydra mode.
+    """Download all configured sources using the current Hydra mode.
 
     Args:
-        mode: Hydra mode selecting the sample size or full source download.
+        mode: Optional Hydra mode override selecting smoke or full downloads.
 
     Returns:
         None.
@@ -574,12 +577,16 @@ def download(
         urllib.error.URLError: If a full source file cannot be fetched.
 
     Example:
-        ``python -m shoptune.data.download --mode smoke``
+        ``python -m shoptune.data.download`` uses the current mode.
     """
-    if mode not in ("smoke", "full"):
+    if mode is not None and mode not in ("smoke", "full"):
         raise typer.BadParameter("mode must be 'smoke' or 'full'")
 
-    config = load_config([f"mode={mode}"])
+    overrides = [f"mode={mode}"] if mode is not None else None
+    config = load_config(overrides)
+    configured_mode = config.mode.name
+    if configured_mode not in ("smoke", "full"):
+        raise ValueError(f"unsupported configured mode: {configured_mode}")
     sample_size = config.data.download_sample_size
     if sample_size is not None and (
         not isinstance(sample_size, int) or isinstance(sample_size, bool) or sample_size < 1
