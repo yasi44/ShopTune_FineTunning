@@ -7,6 +7,18 @@ processed_dir: data/processed
 # interim_dir: Directory for source-normalized JSONL records and catalog facts.
 interim_dir: data/interim
 
+# reports_dir: Directory for machine-readable data-cleaning reports.
+reports_dir: data/reports
+
+# max_system_chars: Maximum cleaned character count allowed in the system prompt.
+max_system_chars: 2000
+
+# max_input_chars: Maximum cleaned character count allowed in the task input.
+max_input_chars: 12000
+
+# max_output_chars: Maximum cleaned character count allowed in the expected output.
+max_output_chars: 2000
+
 # train_examples_per_task: Target training examples for each task in full mode.
 train_examples_per_task: 15000
 
