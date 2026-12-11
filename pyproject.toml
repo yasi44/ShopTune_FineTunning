@@ -19,6 +19,7 @@ dependencies = [
     "pyarrow",
     "aiohttp",
     "requests",
+    "matplotlib",
 ]
 
 [project.optional-dependencies]
