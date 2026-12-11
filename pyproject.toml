@@ -21,6 +21,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+pii = ["presidio-analyzer"]
 dev = [
     "pytest",
     "pytest-cov",
