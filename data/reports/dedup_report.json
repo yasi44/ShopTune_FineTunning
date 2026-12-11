@@ -1,0 +1,8 @@
+{
+  "input_rows": 1000,
+  "output_rows": 956,
+  "exact_duplicates_removed": 3,
+  "near_duplicates_removed": 41,
+  "total_duplicates_removed": 44,
+  "near_duplicate_threshold": 0.85
+}
