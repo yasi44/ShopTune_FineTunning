@@ -4,7 +4,7 @@
 
 ShopTune is a production-style project for fine-tuning one small open-weight LLM to perform product attribute extraction, search relevance grading, and grounded e-commerce question answering.
 
-Status: Phase 1 complete
+Status: Phase 3 complete
 
 ## Project structure
 
@@ -61,3 +61,28 @@ With GNU Make installed, the corresponding setup and quality-check command is:
 ```powershell
 make setup lint test
 ```
+
+## Evaluation
+
+The evaluation runner compares the zero-shot, retrieved few-shot, and classical
+baselines on the frozen test split. Each run saves its metrics and predictions
+under `reports/runs/`; the `make eval` target refreshes `reports/results.md` and
+the Task A/B/C comparison charts under `reports/charts/`.
+
+Install the optional model dependencies used by the baselines:
+
+```powershell
+python -m pip install -e ".[eval-hf,eval-nli,eval-classical]"
+python -m spacy download en_core_web_sm
+```
+
+Run the smoke evaluations and then review the aggregate report:
+
+```powershell
+make eval model=zero_shot mode=smoke
+make eval model=few_shot mode=smoke
+make eval model=classical mode=smoke
+```
+
+Few-shot evaluation uses the BGE sentence encoder; the classical baseline
+fine-tunes DeBERTa for one epoch on a small training subset in smoke mode.

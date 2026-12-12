@@ -47,9 +47,10 @@ train-sft:
 train-dpo:
 	@python -c "print('Not implemented yet (Phase 6)')"
 
-# eval: Run an evaluation baseline (zero_shot, few_shot, or classical) in the selected mode.
+# eval: Run a baseline and refresh reports/results.md plus task comparison charts.
 eval:
 	python -m shoptune.baselines.$(model) mode=$(mode)
+	python -m shoptune.eval.report
 
 # export: Reserved for model export and quantization in Phase 7.
 export:
