@@ -8,9 +8,18 @@ from __future__ import annotations
 
 import os
 from abc import ABC, abstractmethod
-from typing import Any
+from typing import Any, Literal, TypedDict
 
 from omegaconf import DictConfig, OmegaConf
+
+from shoptune.data.schemas import Example
+
+
+class ChatMessage(TypedDict):
+    """Represent one message in a model chat conversation."""
+
+    role: Literal["system", "user", "assistant"]
+    content: str
 
 
 class TextModel(ABC):
@@ -19,6 +28,25 @@ class TextModel(ABC):
     @abstractmethod
     def generate(self, prompts: list[str]) -> list[str]:
         """Generate one response for each prompt, preserving prompt order."""
+
+    def input_text_for_example(self, example: Example, prompt: str) -> str:
+        """Return the text used to estimate this request's input length."""
+        return prompt
+
+    def generate_for_example(self, example: Example, prompt: str) -> str:
+        """Generate one response, allowing contextual models to use example metadata."""
+        responses = self.generate([prompt])
+        if len(responses) != 1:
+            raise ValueError("TextModel.generate must return one response per prompt")
+        return responses[0]
+
+
+class ChatTextModel(TextModel):
+    """Extend a text model with true multi-turn chat generation."""
+
+    @abstractmethod
+    def generate_chat(self, conversations: list[list[ChatMessage]]) -> list[str]:
+        """Generate one response for each sequence of role-tagged chat messages."""
 
 
 def _required_model_name(config: DictConfig) -> str:
@@ -35,7 +63,7 @@ def _positive_int(config: DictConfig, path: str, default: int) -> int:
     return value
 
 
-class HFLocalModel(TextModel):
+class HFLocalModel(ChatTextModel):
     """Run batched, greedy generation with a local Hugging Face model."""
 
     def __init__(self, config: DictConfig) -> None:
@@ -88,19 +116,22 @@ class HFLocalModel(TextModel):
 
     def generate(self, prompts: list[str]) -> list[str]:
         """Generate greedy responses in configured batches."""
+        return self.generate_chat([[{"role": "user", "content": prompt}] for prompt in prompts])
+
+    def generate_chat(self, conversations: list[list[ChatMessage]]) -> list[str]:
+        """Generate greedy responses from role-tagged conversation turns."""
         import torch
 
         responses: list[str] = []
-        for start in range(0, len(prompts), self.batch_size):
-            prompt_batch = prompts[start : start + self.batch_size]
-            conversations = [[{"role": "user", "content": prompt}] for prompt in prompt_batch]
+        for start in range(0, len(conversations), self.batch_size):
+            conversation_batch = conversations[start : start + self.batch_size]
             templated_prompts = [
                 self._tokenizer.apply_chat_template(
                     conversation,
                     tokenize=False,
                     add_generation_prompt=True,
                 )
-                for conversation in conversations
+                for conversation in conversation_batch
             ]
             encoded = self._tokenizer(
                 templated_prompts,
@@ -128,7 +159,7 @@ class HFLocalModel(TextModel):
         return responses
 
 
-class OpenAICompatModel(TextModel):
+class OpenAICompatModel(ChatTextModel):
     """Generate responses through an OpenAI-compatible chat-completions API."""
 
     def __init__(self, config: DictConfig) -> None:
@@ -164,11 +195,15 @@ class OpenAICompatModel(TextModel):
 
     def generate(self, prompts: list[str]) -> list[str]:
         """Generate one response per prompt using chat completions."""
+        return self.generate_chat([[{"role": "user", "content": prompt}] for prompt in prompts])
+
+    def generate_chat(self, conversations: list[list[ChatMessage]]) -> list[str]:
+        """Generate one response per role-tagged conversation."""
         responses: list[str] = []
-        for prompt in prompts:
+        for conversation in conversations:
             completion = self._client.chat.completions.create(
                 model=self.model_name,
-                messages=[{"role": "user", "content": prompt}],
+                messages=conversation,
                 max_tokens=self.max_new_tokens,
                 temperature=self.temperature,
             )

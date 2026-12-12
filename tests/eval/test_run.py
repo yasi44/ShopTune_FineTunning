@@ -68,6 +68,13 @@ def test_run_evaluation_writes_predictions_metrics_and_skips_unlabelled_task(
             meta={"query_id": "query-1"},
         ),
         _example(
+            example_id="relevance-2",
+            task="search_relevance",
+            input_text=json.dumps({"query": "red shirt", "product": "Cotton red shirt"}),
+            output='{"label":"substitute","reason":"Similar product."}',
+            meta={"query_id": "query-1"},
+        ),
+        _example(
             example_id="qa-unlabelled",
             task="grounded_qa",
             input_text='{"question":"What color?","product_facts":{"color":"red"}}',
@@ -97,6 +104,7 @@ def test_run_evaluation_writes_predictions_metrics_and_skips_unlabelled_task(
                 '"size":null,"category":"shirt","extra":{}}'
             ),
             '{"label":"exact","reason":"Matches the query."}',
+            '{"label":"substitute","reason":"Similar product."}',
         ]
     )
     monkeypatch.setattr("shoptune.eval.run.collect_run_info", lambda: {"python": "test"})
@@ -117,12 +125,17 @@ def test_run_evaluation_writes_predictions_metrics_and_skips_unlabelled_task(
     ]
     saved_metrics = json.loads(metrics_path.read_text(encoding="utf-8"))
 
-    assert len(model.prompts) == 2
+    assert len(model.prompts) == 3
     assert "Acme red cotton shirt" in model.prompts[0]
     assert "red shirt" in model.prompts[1]
-    assert [row["id"] for row in prediction_rows] == ["attribute-1", "relevance-1"]
+    assert "red shirt" in model.prompts[2]
+    assert [row["id"] for row in prediction_rows] == [
+        "attribute-1",
+        "relevance-1",
+        "relevance-2",
+    ]
     assert "grounded_qa" not in result["tasks"]
-    assert result["example_count"] == 2
+    assert result["example_count"] == 3
     assert result["git_hash"] == "abc123"
     assert result["run_info"] == {"python": "test", "git_commit": "abc123"}
     assert saved_metrics["tasks"]["attribute_extraction"]["exact_match_rate"]["value"] == 1.0

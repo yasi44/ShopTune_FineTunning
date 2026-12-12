@@ -9,6 +9,7 @@ import random
 import re
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
+from functools import partial
 from pathlib import Path
 from statistics import mean
 from typing import Any
@@ -375,7 +376,7 @@ def _task_b_metrics(
         }
 
     intervals = _bootstrap_metric_intervals(
-        len(valid_predictions),
+        len(unique_queries),
         statistic,
         metric_names,
         n,
@@ -638,16 +639,11 @@ def run_evaluation(
         task_predictions: list[Prediction] = []
         for example in task_examples:
             prompt = _format_prompt(example)
-
-            def generate_one(prompt_text: str = prompt) -> str:
-                outputs = model.generate([prompt_text])
-                if len(outputs) != 1:
-                    raise ValueError("TextModel.generate must return one response per prompt")
-                return outputs[0]
+            input_text = model.input_text_for_example(example, prompt)
 
             raw_output = system_metrics.measure_request(
-                generate_one,
-                input_tokens=len(prompt.split()),
+                partial(model.generate_for_example, example, prompt),
+                input_tokens=len(input_text.split()),
                 output_token_counter=lambda output: len(output.split()),
             )
             parsed_output, parse_error = _parse_output(example, raw_output)

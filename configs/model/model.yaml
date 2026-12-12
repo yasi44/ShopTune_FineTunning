@@ -1,6 +1,13 @@
 # name: Hugging Face model identifier used for loading the instruct model.
 name: Qwen2.5-7B-Instruct
 
+# zero_shot_base_models: Base instruct model identifiers selected by evaluation mode.
+zero_shot_base_models:
+  # smoke: Small base instruct model for CPU-friendly smoke evaluation.
+  smoke: Qwen/Qwen2.5-0.5B-Instruct
+  # full: Larger base instruct model for full evaluation.
+  full: Qwen/Qwen2.5-7B-Instruct
+
 # backend: Selects local Transformers inference or an OpenAI-compatible endpoint.
 backend: hf
 
