@@ -26,6 +26,7 @@ dependencies = [
 pii = ["presidio-analyzer"]
 eval-hf = ["torch", "transformers"]
 eval-api = ["openai"]
+eval-nli = ["sentence-transformers"]
 dev = [
     "pytest",
     "pytest-cov",
@@ -39,6 +40,9 @@ dev = [
 [tool.setuptools.packages.find]
 where = ["src"]
 include = ["shoptune*"]
+
+[tool.setuptools.package-data]
+"shoptune.eval" = ["judge_prompt.md"]
 
 [tool.ruff]
 line-length = 100
@@ -66,6 +70,8 @@ module = [
     "pandas.*",
     "torch",
     "torch.*",
+    "sentence_transformers",
+    "sentence_transformers.*",
     "transformers",
     "transformers.*",
 ]
