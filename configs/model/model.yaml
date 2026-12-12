@@ -6,3 +6,19 @@ revision: null
 
 # trust_remote_code: Whether Transformers may execute model-provided custom code.
 trust_remote_code: false
+
+# device: Device for local inference; auto selects CUDA when available, otherwise CPU.
+device: auto
+
+# api_base: Optional OpenAI-compatible API base URL; null uses the SDK default.
+api_base: null
+
+# api_key_env: Environment variable containing API credentials; never store the key here.
+# api_key_env: null
+
+# generation: Shared output-length and API sampling settings for model adapters.
+generation:
+  # max_new_tokens: Maximum number of generated tokens for each response.
+  max_new_tokens: 128
+  # temperature: API sampling temperature; zero requests deterministic endpoint output.
+  temperature: 0.0

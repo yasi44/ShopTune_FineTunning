@@ -24,6 +24,8 @@ dependencies = [
 
 [project.optional-dependencies]
 pii = ["presidio-analyzer"]
+eval-hf = ["torch", "transformers"]
+eval-api = ["openai"]
 dev = [
     "pytest",
     "pytest-cov",
@@ -58,5 +60,13 @@ warn_redundant_casts = true
 warn_unreachable = true
 
 [[tool.mypy.overrides]]
-module = ["datasets.*", "datasketch.*", "pandas.*"]
+module = [
+    "datasets.*",
+    "datasketch.*",
+    "pandas.*",
+    "torch",
+    "torch.*",
+    "transformers",
+    "transformers.*",
+]
 ignore_missing_imports = true
