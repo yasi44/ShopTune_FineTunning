@@ -9,6 +9,13 @@ model:
   name: Qwen2.5-0.5B-Instruct
   revision: null
   trust_remote_code: false
+  classical:
+    # epochs: Use one short training pass for smoke checks.
+    epochs: 1
+    # per_device_train_batch_size: Keep the tiny smoke update small.
+    per_device_train_batch_size: 2
+    # train_limit: Fine-tune on only a small subset of Task B rows.
+    train_limit: 32
 
 # data: Limits smoke experiments to roughly 500 examples without changing full targets.
 data:

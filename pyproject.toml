@@ -27,6 +27,7 @@ pii = ["presidio-analyzer"]
 eval-hf = ["torch", "transformers"]
 eval-api = ["openai"]
 eval-nli = ["sentence-transformers"]
+eval-classical = ["torch", "transformers", "sentencepiece", "spacy"]
 dev = [
     "pytest",
     "pytest-cov",
@@ -72,6 +73,8 @@ module = [
     "torch.*",
     "sentence_transformers",
     "sentence_transformers.*",
+    "spacy",
+    "spacy.*",
     "transformers",
     "transformers.*",
 ]

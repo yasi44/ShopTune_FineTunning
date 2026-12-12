@@ -32,3 +32,22 @@ generation:
   max_new_tokens: 128
   # temperature: API sampling temperature; zero requests deterministic endpoint output.
   temperature: 0.0
+
+# classical: Settings for the DeBERTa relevance and rule-based attribute baselines.
+classical:
+  # task_b_model_name: Pretrained DeBERTa checkpoint fine-tuned for relevance labels.
+  task_b_model_name: microsoft/deberta-v3-base
+  # epochs: Number of fine-tuning passes over Task B; smoke mode overrides this to one.
+  epochs: 3
+  # per_device_train_batch_size: Training examples per device update.
+  per_device_train_batch_size: 8
+  # learning_rate: AdamW learning rate for classifier fine-tuning.
+  learning_rate: 0.00002
+  # max_length: Maximum combined query/product token length.
+  max_length: 256
+  # train_limit: Optional maximum number of Task B training rows; null uses all rows.
+  train_limit: null
+  # output_subdir: Checkpoint folder relative to train.output_dir.
+  output_subdir: classical/deberta-v3-base
+  # spacy_model_name: Installed spaCy pipeline used for brand-name NER.
+  spacy_model_name: en_core_web_sm

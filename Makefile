@@ -10,7 +10,7 @@ mode ?= smoke
 
 # help: List every available Make target and its description.
 help:
-	@python -c "print('Usage: make <target>\n\nTargets:\n  help         List all targets\n  setup        Install the project with development dependencies\n  lint         Run Ruff, Black checks, and mypy\n  format       Format Python code with Ruff and Black\n  test         Run the pytest test suite\n  clean        Remove caches and generated Python/build files\n  data         Reproduce the configured data pipeline with DVC\n  train-sft    Not implemented yet (Phase 4)\n  train-dpo    Not implemented yet (Phase 6)\n  eval         Run a baseline (model=zero_shot or few_shot, mode=smoke)\n  export       Not implemented yet (Phase 7)\n  serve        Not implemented yet (Phase 7)\n  load-test    Not implemented yet (Phase 8)')"
+	@python -c "print('Usage: make <target>\n\nTargets:\n  help         List all targets\n  setup        Install the project with development dependencies\n  lint         Run Ruff, Black checks, and mypy\n  format       Format Python code with Ruff and Black\n  test         Run the pytest test suite\n  clean        Remove caches and generated Python/build files\n  data         Reproduce the configured data pipeline with DVC\n  train-sft    Not implemented yet (Phase 4)\n  train-dpo    Not implemented yet (Phase 6)\n  	eval         Run a baseline (model=zero_shot, few_shot, or classical; mode=smoke)\n  export       Not implemented yet (Phase 7)\n  serve        Not implemented yet (Phase 7)\n  load-test    Not implemented yet (Phase 8)')"
 
 # setup: Install the package in editable mode with development dependencies.
 setup:
@@ -47,7 +47,7 @@ train-sft:
 train-dpo:
 	@python -c "print('Not implemented yet (Phase 6)')"
 
-# eval: Run an evaluation baseline in the selected Hydra mode.
+# eval: Run an evaluation baseline (zero_shot, few_shot, or classical) in the selected mode.
 eval:
 	python -m shoptune.baselines.$(model) mode=$(mode)
 
