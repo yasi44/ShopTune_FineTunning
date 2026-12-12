@@ -6,3 +6,18 @@ seed: 42
 
 # batch_size: Number of evaluation examples processed per batch.
 batch_size: 8
+
+# bootstrap_samples: Number of resamples used for evaluation confidence intervals.
+bootstrap_samples: 1000
+
+# nli_enabled: Load the optional NLI model for faithfulness scores when Task C has labels.
+nli_enabled: false
+
+# judge_model_name: Optional separate model name used for Task C LLM-as-judge scores.
+judge_model_name: null
+
+# input_price_per_1k_tokens: Optional USD price for 1,000 input tokens.
+input_price_per_1k_tokens: null
+
+# output_price_per_1k_tokens: Optional USD price for 1,000 output tokens.
+output_price_per_1k_tokens: null

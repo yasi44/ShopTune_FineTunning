@@ -47,13 +47,17 @@ class SystemMetrics:
 
     def __init__(
         self,
-        input_price_per_1k_tokens: float,
-        output_price_per_1k_tokens: float,
+        input_price_per_1k_tokens: float | None = None,
+        output_price_per_1k_tokens: float | None = None,
     ) -> None:
+        if (input_price_per_1k_tokens is None) != (output_price_per_1k_tokens is None):
+            raise ValueError("Configure both input and output token prices, or neither")
         for name, price in (
             ("input_price_per_1k_tokens", input_price_per_1k_tokens),
             ("output_price_per_1k_tokens", output_price_per_1k_tokens),
         ):
+            if price is None:
+                continue
             if (
                 isinstance(price, bool)
                 or not isinstance(price, int | float)
@@ -61,8 +65,12 @@ class SystemMetrics:
                 or price < 0
             ):
                 raise ValueError(f"{name} must be a finite, non-negative price")
-        self.input_price_per_1k_tokens = float(input_price_per_1k_tokens)
-        self.output_price_per_1k_tokens = float(output_price_per_1k_tokens)
+        self.input_price_per_1k_tokens = (
+            float(input_price_per_1k_tokens) if input_price_per_1k_tokens is not None else None
+        )
+        self.output_price_per_1k_tokens = (
+            float(output_price_per_1k_tokens) if output_price_per_1k_tokens is not None else None
+        )
         self._measurements: list[RequestMeasurement] = []
 
     def measure_request(
@@ -125,7 +133,9 @@ class SystemMetrics:
     @property
     def estimated_cost_per_1k_requests(self) -> float | None:
         """Estimate USD cost for 1,000 requests at the observed token usage."""
-        if not self._measurements:
+        input_price = self.input_price_per_1k_tokens
+        output_price = self.output_price_per_1k_tokens
+        if not self._measurements or input_price is None or output_price is None:
             return None
         mean_input_tokens = sum(
             measurement.input_tokens for measurement in self._measurements
@@ -133,7 +143,4 @@ class SystemMetrics:
         mean_output_tokens = sum(
             measurement.output_tokens for measurement in self._measurements
         ) / len(self._measurements)
-        return (
-            mean_input_tokens * self.input_price_per_1k_tokens
-            + mean_output_tokens * self.output_price_per_1k_tokens
-        )
+        return mean_input_tokens * input_price + mean_output_tokens * output_price

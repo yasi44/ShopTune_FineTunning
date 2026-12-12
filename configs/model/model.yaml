@@ -1,6 +1,9 @@
 # name: Hugging Face model identifier used for loading the instruct model.
 name: Qwen2.5-7B-Instruct
 
+# backend: Selects local Transformers inference or an OpenAI-compatible endpoint.
+backend: hf
+
 # revision: Optional model revision or commit to pin for reproducibility.
 revision: null
 

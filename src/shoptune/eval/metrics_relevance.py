@@ -101,7 +101,7 @@ def compute_relevance_metrics(
     predicted_labels: Sequence[str],
     query_ids: Sequence[str],
     *,
-    confusion_matrix_path: str | Path = Path("reports/confusion_matrix_relevance.png"),
+    confusion_matrix_path: str | Path | None = Path("reports/confusion_matrix_relevance.png"),
 ) -> RelevanceMetrics:
     """Compute classification scores and mean per-query NDCG@10.
 
@@ -136,7 +136,8 @@ def compute_relevance_metrics(
         per_label_f1.append(2 * true_positives / denominator if denominator else 0.0)
 
     confusion_matrix = tuple(tuple(row) for row in matrix)
-    _save_confusion_matrix(matrix, Path(confusion_matrix_path))
+    if confusion_matrix_path is not None:
+        _save_confusion_matrix(matrix, Path(confusion_matrix_path))
     return RelevanceMetrics(
         accuracy=correct / count,
         macro_f1=sum(per_label_f1) / len(LABELS),
