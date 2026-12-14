@@ -1,0 +1,2694 @@
+{
+  "model": "Qwen/Qwen2.5-0.5B-Instruct",
+  "split": "test",
+  "seed": 42,
+  "git_hash": "c623e266b484be396d7f61a54802d951e13f6603",
+  "config": {
+    "data": {
+      "raw_dir": "data/raw",
+      "processed_dir": "data/processed",
+      "interim_dir": "data/interim",
+      "reports_dir": "data/reports",
+      "max_system_chars": 2000,
+      "max_input_chars": 12000,
+      "max_output_chars": 2000,
+      "train_examples_per_task": 500,
+      "val_examples_per_task": 100,
+      "test_examples_per_task": 100,
+      "download_sample_size": 500,
+      "near_duplicate_threshold": 0.85,
+      "amazon_metadata_categories": [
+        "All_Beauty"
+      ]
+    },
+    "model": {
+      "name": "Qwen/Qwen2.5-0.5B-Instruct",
+      "zero_shot_base_models": {
+        "smoke": "Qwen/Qwen2.5-0.5B-Instruct",
+        "full": "Qwen/Qwen2.5-7B-Instruct"
+      },
+      "backend": "hf",
+      "revision": null,
+      "trust_remote_code": false,
+      "device": "auto",
+      "api_base": null,
+      "generation": {
+        "max_new_tokens": 128,
+        "temperature": 0.0
+      }
+    },
+    "train": {
+      "seed": 42,
+      "output_dir": "outputs",
+      "batch_size": 1,
+      "learning_rate": 0.0002
+    },
+    "eval": {
+      "split": "test",
+      "seed": 42,
+      "batch_size": 8,
+      "bootstrap_samples": 1000,
+      "nli_enabled": false,
+      "judge_model_name": null,
+      "input_price_per_1k_tokens": null,
+      "output_price_per_1k_tokens": null
+    },
+    "serve": {
+      "host": "127.0.0.1",
+      "port": 8000,
+      "max_input_tokens": 2048
+    },
+    "mode": {
+      "name": "smoke"
+    },
+    "project_name": "shoptune"
+  },
+  "run_info": {
+    "git_commit": "c623e266b484be396d7f61a54802d951e13f6603",
+    "python_version": "3.11.15",
+    "packages": {
+      "hydra-core": "1.3.8",
+      "omegaconf": "2.3.1",
+      "structlog": "26.1.0",
+      "typer": "0.29.3",
+      "pydantic": "2.14.4"
+    },
+    "timestamp": "2026-12-12T06:27:03.756571+00:00"
+  },
+  "example_count": 136,
+  "tasks": {
+    "attribute_extraction": {
+      "example_count": 71,
+      "json_validity_rate": {
+        "value": 0.8309859154929577,
+        "ci_95": [
+          0.7323943661971831,
+          0.9154929577464789
+        ]
+      },
+      "schema_validity_rate": {
+        "value": 0.704225352112676,
+        "ci_95": [
+          0.5911971830985915,
+          0.8028169014084507
+        ]
+      },
+      "exact_match_rate": {
+        "value": 0.0,
+        "ci_95": [
+          0.0,
+          0.0
+        ]
+      },
+      "hallucinated_value_rate": {
+        "value": 0.2558139534883721,
+        "ci_95": [
+          0.19376118067978534,
+          0.3229851203343421
+        ]
+      },
+      "per_attribute": {
+        "brand": {
+          "precision": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "recall": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "f1": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "counts": {
+            "true_positives": 0,
+            "false_positives": 50,
+            "false_negatives": 0
+          }
+        },
+        "category": {
+          "precision": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "recall": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "f1": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "counts": {
+            "true_positives": 0,
+            "false_positives": 50,
+            "false_negatives": 0
+          }
+        },
+        "color": {
+          "precision": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "recall": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "f1": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "counts": {
+            "true_positives": 0,
+            "false_positives": 8,
+            "false_negatives": 0
+          }
+        },
+        "extra.3 button placket": {
+          "precision": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "recall": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "f1": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "counts": {
+            "true_positives": 0,
+            "false_positives": 1,
+            "false_negatives": 0
+          }
+        },
+        "extra.ASIN": {
+          "precision": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "recall": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "f1": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "counts": {
+            "true_positives": 0,
+            "false_positives": 1,
+            "false_negatives": 0
+          }
+        },
+        "extra.Garment Dye": {
+          "precision": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "recall": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "f1": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "counts": {
+            "true_positives": 0,
+            "false_positives": 1,
+            "false_negatives": 0
+          }
+        },
+        "extra.Machine Wash": {
+          "precision": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "recall": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "f1": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "counts": {
+            "true_positives": 0,
+            "false_positives": 1,
+            "false_negatives": 0
+          }
+        },
+        "extra.asin": {
+          "precision": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "recall": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "f1": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "counts": {
+            "true_positives": 0,
+            "false_positives": 5,
+            "false_negatives": 0
+          }
+        },
+        "extra.athletic_shoe_style": {
+          "precision": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "recall": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "f1": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "counts": {
+            "true_positives": 0,
+            "false_positives": 0,
+            "false_negatives": 1
+          }
+        },
+        "extra.average customer review": {
+          "precision": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "recall": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "f1": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "counts": {
+            "true_positives": 0,
+            "false_positives": 1,
+            "false_negatives": 0
+          }
+        },
+        "extra.average review score": {
+          "precision": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "recall": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "f1": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "counts": {
+            "true_positives": 0,
+            "false_positives": 2,
+            "false_negatives": 0
+          }
+        },
+        "extra.averageCustomerReview": {
+          "precision": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "recall": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "f1": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "counts": {
+            "true_positives": 0,
+            "false_positives": 2,
+            "false_negatives": 0
+          }
+        },
+        "extra.average_customer_review": {
+          "precision": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "recall": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "f1": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "counts": {
+            "true_positives": 0,
+            "false_positives": 1,
+            "false_negatives": 0
+          }
+        },
+        "extra.boot_style": {
+          "precision": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "recall": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "f1": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "counts": {
+            "true_positives": 0,
+            "false_positives": 0,
+            "false_negatives": 1
+          }
+        },
+        "extra.button closure": {
+          "precision": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "recall": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "f1": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "counts": {
+            "true_positives": 0,
+            "false_positives": 1,
+            "false_negatives": 0
+          }
+        },
+        "extra.care instructions": {
+          "precision": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "recall": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "f1": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "counts": {
+            "true_positives": 0,
+            "false_positives": 1,
+            "false_negatives": 0
+          }
+        },
+        "extra.clothing": {
+          "precision": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "recall": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "f1": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "counts": {
+            "true_positives": 0,
+            "false_positives": 2,
+            "false_negatives": 0
+          }
+        },
+        "extra.collectible": {
+          "precision": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "recall": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "f1": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "counts": {
+            "true_positives": 0,
+            "false_positives": 1,
+            "false_negatives": 0
+          }
+        },
+        "extra.color": {
+          "precision": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "recall": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "f1": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "counts": {
+            "true_positives": 0,
+            "false_positives": 1,
+            "false_negatives": 0
+          }
+        },
+        "extra.colorful": {
+          "precision": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "recall": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "f1": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "counts": {
+            "true_positives": 0,
+            "false_positives": 1,
+            "false_negatives": 0
+          }
+        },
+        "extra.comfortable": {
+          "precision": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "recall": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "f1": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "counts": {
+            "true_positives": 0,
+            "false_positives": 1,
+            "false_negatives": 0
+          }
+        },
+        "extra.date first listed": {
+          "precision": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "recall": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "f1": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "counts": {
+            "true_positives": 0,
+            "false_positives": 1,
+            "false_negatives": 0
+          }
+        },
+        "extra.date first listed on Amazon": {
+          "precision": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "recall": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "f1": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "counts": {
+            "true_positives": 0,
+            "false_positives": 1,
+            "false_negatives": 0
+          }
+        },
+        "extra.detailed stitching": {
+          "precision": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "recall": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "f1": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "counts": {
+            "true_positives": 0,
+            "false_positives": 1,
+            "false_negatives": 0
+          }
+        },
+        "extra.dishwasher safe": {
+          "precision": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "recall": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "f1": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "counts": {
+            "true_positives": 0,
+            "false_positives": 1,
+            "false_negatives": 0
+          }
+        },
+        "extra.display": {
+          "precision": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "recall": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "f1": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "counts": {
+            "true_positives": 0,
+            "false_positives": 0,
+            "false_negatives": 2
+          }
+        },
+        "extra.dissipation": {
+          "precision": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "recall": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "f1": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "counts": {
+            "true_positives": 0,
+            "false_positives": 1,
+            "false_negatives": 0
+          }
+        },
+        "extra.easy-to-hang": {
+          "precision": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "recall": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "f1": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "counts": {
+            "true_positives": 0,
+            "false_positives": 1,
+            "false_negatives": 0
+          }
+        },
+        "extra.effect_type": {
+          "precision": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "recall": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "f1": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "counts": {
+            "true_positives": 0,
+            "false_positives": 0,
+            "false_negatives": 1
+          }
+        },
+        "extra.fit": {
+          "precision": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "recall": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "f1": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "counts": {
+            "true_positives": 0,
+            "false_positives": 0,
+            "false_negatives": 1
+          }
+        },
+        "extra.flavor": {
+          "precision": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "recall": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "f1": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "counts": {
+            "true_positives": 0,
+            "false_positives": 1,
+            "false_negatives": 0
+          }
+        },
+        "extra.form": {
+          "precision": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "recall": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "f1": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "counts": {
+            "true_positives": 0,
+            "false_positives": 0,
+            "false_negatives": 1
+          }
+        },
+        "extra.format": {
+          "precision": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "recall": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "f1": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "counts": {
+            "true_positives": 0,
+            "false_positives": 0,
+            "false_negatives": 1
+          }
+        },
+        "extra.framed": {
+          "precision": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "recall": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "f1": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "counts": {
+            "true_positives": 0,
+            "false_positives": 1,
+            "false_negatives": 0
+          }
+        },
+        "extra.glow": {
+          "precision": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "recall": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "f1": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "counts": {
+            "true_positives": 0,
+            "false_positives": 1,
+            "false_negatives": 0
+          }
+        },
+        "extra.hand_polished": {
+          "precision": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "recall": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "f1": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "counts": {
+            "true_positives": 0,
+            "false_positives": 2,
+            "false_negatives": 0
+          }
+        },
+        "extra.handmade": {
+          "precision": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "recall": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "f1": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "counts": {
+            "true_positives": 0,
+            "false_positives": 1,
+            "false_negatives": 0
+          }
+        },
+        "extra.heavy_duty_jump_ring": {
+          "precision": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "recall": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "f1": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "counts": {
+            "true_positives": 0,
+            "false_positives": 2,
+            "false_negatives": 0
+          }
+        },
+        "extra.heel_height": {
+          "precision": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "recall": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "f1": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "counts": {
+            "true_positives": 0,
+            "false_positives": 0,
+            "false_negatives": 1
+          }
+        },
+        "extra.heel_style": {
+          "precision": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "recall": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "f1": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "counts": {
+            "true_positives": 0,
+            "false_positives": 0,
+            "false_negatives": 1
+          }
+        },
+        "extra.high_polish_finish": {
+          "precision": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "recall": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "f1": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "counts": {
+            "true_positives": 0,
+            "false_positives": 2,
+            "false_negatives": 0
+          }
+        },
+        "extra.history_buff": {
+          "precision": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "recall": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "f1": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "counts": {
+            "true_positives": 0,
+            "false_positives": 1,
+            "false_negatives": 0
+          }
+        },
+        "extra.item model number": {
+          "precision": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "recall": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "f1": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "counts": {
+            "true_positives": 0,
+            "false_positives": 1,
+            "false_negatives": 0
+          }
+        },
+        "extra.item_model_number": {
+          "precision": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "recall": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "f1": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "counts": {
+            "true_positives": 0,
+            "false_positives": 1,
+            "false_negatives": 0
+          }
+        },
+        "extra.jewelry": {
+          "precision": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "recall": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "f1": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "counts": {
+            "true_positives": 0,
+            "false_positives": 2,
+            "false_negatives": 0
+          }
+        },
+        "extra.laminated": {
+          "precision": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "recall": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "f1": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "counts": {
+            "true_positives": 0,
+            "false_positives": 1,
+            "false_negatives": 0
+          }
+        },
+        "extra.left chest pocket": {
+          "precision": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "recall": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "f1": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "counts": {
+            "true_positives": 0,
+            "false_positives": 1,
+            "false_negatives": 0
+          }
+        },
+        "extra.length": {
+          "precision": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "recall": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "f1": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "counts": {
+            "true_positives": 0,
+            "false_positives": 0,
+            "false_negatives": 2
+          }
+        },
+        "extra.lovely": {
+          "precision": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "recall": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "f1": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "counts": {
+            "true_positives": 0,
+            "false_positives": 1,
+            "false_negatives": 0
+          }
+        },
+        "extra.machine wash": {
+          "precision": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "recall": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "f1": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "counts": {
+            "true_positives": 0,
+            "false_positives": 1,
+            "false_negatives": 0
+          }
+        },
+        "extra.neckline": {
+          "precision": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "recall": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "f1": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "counts": {
+            "true_positives": 0,
+            "false_positives": 0,
+            "false_negatives": 2
+          }
+        },
+        "extra.pattern": {
+          "precision": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "recall": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "f1": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "counts": {
+            "true_positives": 0,
+            "false_positives": 0,
+            "false_negatives": 1
+          }
+        },
+        "extra.price": {
+          "precision": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "recall": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "f1": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "counts": {
+            "true_positives": 0,
+            "false_positives": 2,
+            "false_negatives": 0
+          }
+        },
+        "extra.price range": {
+          "precision": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "recall": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "f1": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "counts": {
+            "true_positives": 0,
+            "false_positives": 1,
+            "false_negatives": 0
+          }
+        },
+        "extra.priceRange": {
+          "precision": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "recall": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "f1": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "counts": {
+            "true_positives": 0,
+            "false_positives": 1,
+            "false_negatives": 0
+          }
+        },
+        "extra.protection": {
+          "precision": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "recall": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "f1": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "counts": {
+            "true_positives": 0,
+            "false_positives": 1,
+            "false_negatives": 0
+          }
+        },
+        "extra.purity": {
+          "precision": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "recall": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "f1": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "counts": {
+            "true_positives": 0,
+            "false_positives": 1,
+            "false_negatives": 0
+          }
+        },
+        "extra.realistic-details": {
+          "precision": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "recall": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "f1": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "counts": {
+            "true_positives": 0,
+            "false_positives": 1,
+            "false_negatives": 0
+          }
+        },
+        "extra.return policy": {
+          "precision": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "recall": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "f1": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "counts": {
+            "true_positives": 0,
+            "false_positives": 1,
+            "false_negatives": 0
+          }
+        },
+        "extra.sandal_style": {
+          "precision": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "recall": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "f1": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "counts": {
+            "true_positives": 0,
+            "false_positives": 0,
+            "false_negatives": 1
+          }
+        },
+        "extra.sensor_type": {
+          "precision": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "recall": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "f1": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "counts": {
+            "true_positives": 0,
+            "false_positives": 0,
+            "false_negatives": 1
+          }
+        },
+        "extra.service": {
+          "precision": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "recall": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "f1": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "counts": {
+            "true_positives": 0,
+            "false_positives": 1,
+            "false_negatives": 0
+          }
+        },
+        "extra.set_size": {
+          "precision": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "recall": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "f1": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "counts": {
+            "true_positives": 0,
+            "false_positives": 0,
+            "false_negatives": 1
+          }
+        },
+        "extra.shade_material": {
+          "precision": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "recall": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "f1": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "counts": {
+            "true_positives": 0,
+            "false_positives": 0,
+            "false_negatives": 1
+          }
+        },
+        "extra.shipping": {
+          "precision": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "recall": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "f1": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "counts": {
+            "true_positives": 0,
+            "false_positives": 2,
+            "false_negatives": 0
+          }
+        },
+        "extra.shipping information": {
+          "precision": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "recall": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "f1": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "counts": {
+            "true_positives": 0,
+            "false_positives": 1,
+            "false_negatives": 0
+          }
+        },
+        "extra.shipping weight": {
+          "precision": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "recall": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "f1": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "counts": {
+            "true_positives": 0,
+            "false_positives": 7,
+            "false_negatives": 0
+          }
+        },
+        "extra.shippingWeight": {
+          "precision": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "recall": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "f1": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "counts": {
+            "true_positives": 0,
+            "false_positives": 3,
+            "false_negatives": 0
+          }
+        },
+        "extra.shoe type": {
+          "precision": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "recall": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "f1": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "counts": {
+            "true_positives": 0,
+            "false_positives": 1,
+            "false_negatives": 0
+          }
+        },
+        "extra.shoes": {
+          "precision": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "recall": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "f1": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "counts": {
+            "true_positives": 0,
+            "false_positives": 2,
+            "false_negatives": 0
+          }
+        },
+        "extra.silhouette": {
+          "precision": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "recall": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "f1": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "counts": {
+            "true_positives": 0,
+            "false_positives": 0,
+            "false_negatives": 3
+          }
+        },
+        "extra.sleek": {
+          "precision": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "recall": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "f1": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "counts": {
+            "true_positives": 0,
+            "false_positives": 1,
+            "false_negatives": 0
+          }
+        },
+        "extra.sleeve_style": {
+          "precision": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "recall": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "f1": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "counts": {
+            "true_positives": 0,
+            "false_positives": 0,
+            "false_negatives": 4
+          }
+        },
+        "extra.slipper size": {
+          "precision": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "recall": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "f1": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "counts": {
+            "true_positives": 0,
+            "false_positives": 1,
+            "false_negatives": 0
+          }
+        },
+        "extra.slipper type": {
+          "precision": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "recall": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "f1": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "counts": {
+            "true_positives": 0,
+            "false_positives": 1,
+            "false_negatives": 0
+          }
+        },
+        "extra.soles": {
+          "precision": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "recall": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "f1": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "counts": {
+            "true_positives": 0,
+            "false_positives": 1,
+            "false_negatives": 0
+          }
+        },
+        "extra.sound_control": {
+          "precision": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "recall": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "f1": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "counts": {
+            "true_positives": 0,
+            "false_positives": 1,
+            "false_negatives": 0
+          }
+        },
+        "extra.style": {
+          "precision": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "recall": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "f1": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "counts": {
+            "true_positives": 0,
+            "false_positives": 1,
+            "false_negatives": 1
+          }
+        },
+        "extra.supple upper": {
+          "precision": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "recall": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "f1": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "counts": {
+            "true_positives": 0,
+            "false_positives": 1,
+            "false_negatives": 0
+          }
+        },
+        "extra.type": {
+          "precision": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "recall": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "f1": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "counts": {
+            "true_positives": 0,
+            "false_positives": 0,
+            "false_negatives": 32
+          }
+        },
+        "extra.warranty": {
+          "precision": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "recall": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "f1": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "counts": {
+            "true_positives": 0,
+            "false_positives": 2,
+            "false_negatives": 0
+          }
+        },
+        "extra.watch_movement": {
+          "precision": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "recall": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "f1": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "counts": {
+            "true_positives": 0,
+            "false_positives": 0,
+            "false_negatives": 4
+          }
+        },
+        "extra.water resistance": {
+          "precision": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "recall": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "f1": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "counts": {
+            "true_positives": 0,
+            "false_positives": 1,
+            "false_negatives": 0
+          }
+        },
+        "extra.waterproof": {
+          "precision": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "recall": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "f1": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "counts": {
+            "true_positives": 0,
+            "false_positives": 1,
+            "false_negatives": 0
+          }
+        },
+        "extra.weight": {
+          "precision": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "recall": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "f1": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "counts": {
+            "true_positives": 0,
+            "false_positives": 5,
+            "false_negatives": 1
+          }
+        },
+        "extra.women": {
+          "precision": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "recall": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "f1": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "counts": {
+            "true_positives": 0,
+            "false_positives": 1,
+            "false_negatives": 0
+          }
+        },
+        "material": {
+          "precision": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "recall": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "f1": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "counts": {
+            "true_positives": 0,
+            "false_positives": 30,
+            "false_negatives": 1
+          }
+        },
+        "size": {
+          "precision": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "recall": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "f1": {
+            "value": 0.0,
+            "ci_95": [
+              0.0,
+              0.0
+            ]
+          },
+          "counts": {
+            "true_positives": 0,
+            "false_positives": 30,
+            "false_negatives": 0
+          }
+        }
+      }
+    },
+    "search_relevance": {
+      "example_count": 65,
+      "schema_validity_rate": {
+        "value": 0.15384615384615385,
+        "ci_95": [
+          0.07653846153846156,
+          0.24615384615384617
+        ]
+      },
+      "overall_accuracy_including_invalid": {
+        "value": 0.015384615384615385,
+        "ci_95": [
+          0.0,
+          0.046153846153846156
+        ]
+      },
+      "valid_prediction_count": 10,
+      "invalid_prediction_count": 55,
+      "classification_on_valid_predictions": {
+        "accuracy": {
+          "value": 0.1,
+          "ci_95": [
+            0.0,
+            0.1875
+          ]
+        },
+        "macro_f1": {
+          "value": 0.045454545454545456,
+          "ci_95": [
+            0.0,
+            0.07894736842105263
+          ]
+        },
+        "ndcg_at_10": {
+          "value": 0.6939418437202899,
+          "ci_95": [
+            0.38788368744057966,
+            1.0
+          ]
+        },
+        "confusion_matrix_labels": [
+          "exact",
+          "substitute",
+          "complement",
+          "irrelevant"
+        ],
+        "confusion_matrix": [
+          [
+            0,
+            0,
+            5,
+            0
+          ],
+          [
+            0,
+            0,
+            2,
+            0
+          ],
+          [
+            0,
+            0,
+            1,
+            0
+          ],
+          [
+            0,
+            0,
+            2,
+            0
+          ]
+        ],
+        "confusion_matrix_png": "reports\\runs\\Qwen_Qwen2.5-0.5B-Instruct\\confusion_matrix_relevance.png"
+      }
+    }
+  },
+  "system": {
+    "request_count": 136,
+    "latency_p50_seconds": {
+      "value": 4.872520650038496,
+      "ci_95": [
+        4.556487999972887,
+        5.230105249909684
+      ]
+    },
+    "latency_p95_seconds": {
+      "value": 10.788571774901357,
+      "ci_95": [
+        9.793531500035897,
+        12.790117099997588
+      ]
+    },
+    "mean_tokens_per_second": {
+      "value": 6.823666992980891,
+      "ci_95": [
+        6.427720051603139,
+        7.198115141939411
+      ]
+    },
+    "estimated_cost_per_1k_requests": null,
+    "confidence_intervals_95": {
+      "latency_p50_seconds": [
+        4.556487999972887,
+        5.230105249909684
+      ],
+      "latency_p95_seconds": [
+        9.793531500035897,
+        12.790117099997588
+      ],
+      "mean_tokens_per_second": [
+        6.427720051603139,
+        7.198115141939411
+      ]
+    },
+    "token_count_method": "whitespace-delimited word estimate"
+  },
+  "predictions_path": "reports\\runs\\Qwen_Qwen2.5-0.5B-Instruct\\predictions.jsonl"
+}
