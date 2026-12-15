@@ -58,6 +58,9 @@ max_seq_length: 2048
 # packing: Combines short examples to reduce padding waste and improve GPU utilization.
 packing: true
 
+# gradient_checkpointing: Reuses activation states during backpropagation to reduce GPU memory.
+gradient_checkpointing: true
+
 # early_stopping_patience: Stops training after this many validation checks without improvement.
 early_stopping_patience: 2
 

@@ -6,7 +6,7 @@ mode:
 
 # model: Uses a small instruct model that can run on CPU or a free Colab T4.
 model:
-  name: Qwen2.5-0.5B-Instruct
+  name: Qwen/Qwen2.5-0.5B-Instruct
   revision: null
   trust_remote_code: false
   classical:

@@ -87,5 +87,7 @@ module = [
     "spacy.*",
     "transformers",
     "transformers.*",
+    "peft",
+    "peft.*",
 ]
 ignore_missing_imports = true

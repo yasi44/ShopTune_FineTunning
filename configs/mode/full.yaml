@@ -6,7 +6,7 @@ mode:
 
 # model: Uses a 7-8B instruct model suitable for a 24 GB GPU.
 model:
-  name: Qwen2.5-7B-Instruct
+  name: Qwen/Qwen2.5-7B-Instruct
   revision: null
   trust_remote_code: false
 
