@@ -89,5 +89,6 @@ module = [
     "transformers.*",
     "peft",
     "peft.*",
+    "yaml",
 ]
 ignore_missing_imports = true
