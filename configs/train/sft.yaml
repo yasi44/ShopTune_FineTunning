@@ -1,0 +1,71 @@
+# seed: Random seed used for shuffling and optimization reproducibility.
+seed: 42
+
+# output_dir: Directory for adapters, checkpoints, logs, and run artifacts.
+output_dir: outputs
+
+# quantization: Controls base-model loading; none is CPU/T4-friendly and nf4 saves GPU memory.
+quantization: nf4
+
+# tiny_subset: Limits training to a small smoke subset instead of the full task data.
+tiny_subset: false
+
+# train_examples_per_task: Number of training rows to use for each task.
+train_examples_per_task: 15000
+
+# lora: Low-rank adapter settings that determine trainable parameter count and capacity.
+lora:
+  # r: Rank of the low-rank update; 16 is a balanced default for a small instruction model.
+  r: 16
+  # alpha: LoRA scaling factor; alpha equal to 2*r gives a standard moderate update scale.
+  alpha: 32
+  # dropout: Randomly disables LoRA activations during training to reduce overfitting.
+  dropout: 0.05
+  # target_modules: Projection layers adapted by LoRA across the transformer blocks.
+  target_modules:
+    - q_proj
+    - k_proj
+    - v_proj
+    - o_proj
+    - gate_proj
+    - up_proj
+    - down_proj
+
+# learning_rate: AdamW step size; 2e-4 is a common LoRA starting point.
+learning_rate: 0.0002
+
+# lr_scheduler: Scheduler shape; cosine decay provides a smooth learning-rate annealing.
+lr_scheduler: cosine
+
+# warmup_ratio: Fraction of training spent increasing the learning rate from zero.
+warmup_ratio: 0.03
+
+# epochs: Maximum number of complete passes over the training set.
+epochs: 3
+
+# per_device_train_batch_size: Number of sequences processed by each device in one update.
+per_device_train_batch_size: 1
+
+# gradient_accumulation_steps: Accumulates 32 updates before the optimizer step on one device.
+gradient_accumulation_steps: 32
+
+# effective_batch_size: Target examples per optimizer update; 32 = 1 x 32 on one device.
+effective_batch_size: 32
+
+# max_seq_length: Maximum token length for packed or padded training sequences.
+max_seq_length: 2048
+
+# packing: Combines short examples to reduce padding waste and improve GPU utilization.
+packing: true
+
+# early_stopping_patience: Stops training after this many validation checks without improvement.
+early_stopping_patience: 2
+
+# task_mix_weights: Relative sampling weight for the three multi-task objectives.
+task_mix_weights:
+  attribute_extraction: 1.0
+  search_relevance: 1.0
+  grounded_qa: 1.0
+
+# batch_size: Short compatibility setting for existing smoke/full merge validation.
+batch_size: 1

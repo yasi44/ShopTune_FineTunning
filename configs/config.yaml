@@ -2,7 +2,7 @@
 defaults:
   - data: data
   - model: model
-  - train: train
+  - train: sft
   - eval: eval
   - serve: serve
   - mode: smoke

@@ -26,4 +26,15 @@ data:
 
 # train: Keeps smoke training CPU-friendly and resource-light.
 train:
+  # quantization: Disables 4-bit loading because smoke runs must also work on CPU.
+  quantization: none
+  # epochs: Runs one pass to keep a smoke training check short.
+  epochs: 1
+  # tiny_subset: Limits smoke training data while preserving coverage of all three tasks.
+  tiny_subset: true
+  # train_examples_per_task: Uses a small number of examples per task for smoke runs.
+  train_examples_per_task: 500
+  # per_device_train_batch_size: Keeps smoke updates small enough for limited memory.
+  per_device_train_batch_size: 1
+  # batch_size: Retains the existing short-form batch setting for compatibility.
   batch_size: 1

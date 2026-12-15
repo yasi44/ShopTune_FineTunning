@@ -28,6 +28,16 @@ eval-hf = ["torch", "transformers"]
 eval-api = ["openai"]
 eval-nli = ["sentence-transformers"]
 eval-classical = ["torch", "transformers", "sentencepiece", "spacy"]
+train = [
+    "torch",
+    "transformers",
+    "peft",
+    "trl",
+    "accelerate",
+    "datasets",
+    "bitsandbytes; platform_system == 'Linux'",
+    "mlflow",
+]
 dev = [
     "pytest",
     "pytest-cov",

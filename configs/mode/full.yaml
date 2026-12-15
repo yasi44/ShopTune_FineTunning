@@ -19,4 +19,15 @@ data:
 
 # train: Sets a baseline batch size for the eventual full-mode training stage.
 train:
+  # quantization: Uses 4-bit NF4 loading to fit a 7-8B model on a 24 GB GPU.
+  quantization: nf4
+  # epochs: Allows the full run to make several passes over the training data.
+  epochs: 3
+  # tiny_subset: Uses the complete configured dataset for full runs.
+  tiny_subset: false
+  # train_examples_per_task: Targets 15k examples per task in the full data split.
+  train_examples_per_task: 15000
+  # per_device_train_batch_size: Starts each full update at one sequence per device.
+  per_device_train_batch_size: 1
+  # batch_size: Retains the existing short-form batch setting for compatibility.
   batch_size: 1
