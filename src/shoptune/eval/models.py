@@ -6,8 +6,10 @@ Transformers models with OpenAI-compatible endpoints.
 
 from __future__ import annotations
 
+import json
 import os
 from abc import ABC, abstractmethod
+from pathlib import Path
 from typing import Any, Literal, TypedDict
 
 from omegaconf import DictConfig, OmegaConf
@@ -63,10 +65,47 @@ def _positive_int(config: DictConfig, path: str, default: int) -> int:
     return value
 
 
+def _read_adapter_config(adapter_path_value: Any) -> tuple[Path, str]:
+    if not isinstance(adapter_path_value, str | Path) or not str(adapter_path_value).strip():
+        raise ValueError("model.adapter_path must be a non-empty path")
+
+    adapter_path = Path(adapter_path_value).expanduser()
+    if not adapter_path.is_dir():
+        raise ValueError(f"Adapter path must be an existing directory: {adapter_path}")
+
+    config_path = adapter_path / "adapter_config.json"
+    if not config_path.is_file():
+        raise ValueError(f"Adapter directory is missing adapter_config.json: {adapter_path}")
+    try:
+        adapter_config = json.loads(config_path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        raise ValueError(f"Unable to read adapter config: {config_path}") from exc
+
+    if not isinstance(adapter_config, dict):
+        raise ValueError(f"Adapter config must contain a JSON object: {config_path}")
+    base_model_name = adapter_config.get("base_model_name_or_path")
+    if not isinstance(base_model_name, str) or not base_model_name.strip():
+        raise ValueError(f"Adapter config must define base_model_name_or_path: {config_path}")
+    return adapter_path.resolve(), base_model_name
+
+
 class HFLocalModel(ChatTextModel):
-    """Run batched, greedy generation with a local Hugging Face model."""
+    """Run batched local generation with a base model and optional LoRA adapter."""
 
     def __init__(self, config: DictConfig) -> None:
+        model_config = OmegaConf.select(config, "model")
+        if not isinstance(model_config, DictConfig):
+            raise ValueError("Hydra config must define the model group")
+
+        adapter_path_value = OmegaConf.select(config, "model.adapter_path", default=None)
+        adapter_details = (
+            _read_adapter_config(adapter_path_value) if adapter_path_value is not None else None
+        )
+        self.adapter_path = adapter_details[0] if adapter_details is not None else None
+        self.model_name = (
+            adapter_details[1] if adapter_details is not None else _required_model_name(config)
+        )
+
         try:
             import torch
             from transformers import (
@@ -78,11 +117,16 @@ class HFLocalModel(ChatTextModel):
                 "HFLocalModel requires the optional dependencies; install shoptune[eval-hf]."
             ) from exc
 
-        model_config = OmegaConf.select(config, "model")
-        if not isinstance(model_config, DictConfig):
-            raise ValueError("Hydra config must define the model group")
+        peft_model_class: Any | None = None
+        if self.adapter_path is not None:
+            try:
+                from peft import PeftModel
+            except ImportError as exc:
+                raise RuntimeError(
+                    "LoRA adapter evaluation requires PEFT; install shoptune[eval-hf]."
+                ) from exc
+            peft_model_class = PeftModel
 
-        self.model_name = _required_model_name(config)
         self.max_new_tokens = _positive_int(config, "model.generation.max_new_tokens", 128)
         self.batch_size = _positive_int(config, "eval.batch_size", 8)
 
@@ -111,6 +155,14 @@ class HFLocalModel(ChatTextModel):
             revision=revision,
             trust_remote_code=trust_remote_code,
         )
+        if self.adapter_path is not None:
+            if peft_model_class is None:
+                raise RuntimeError("PEFT adapter loader was not initialized")
+            self._model = peft_model_class.from_pretrained(
+                self._model,
+                str(self.adapter_path),
+                is_trainable=False,
+            )
         self._model.to(self.device)
         self._model.eval()
 

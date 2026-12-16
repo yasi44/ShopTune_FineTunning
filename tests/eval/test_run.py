@@ -160,3 +160,13 @@ def test_cli_arguments_map_model_and_split_overrides() -> None:
         "eval.split=val",
         "model.backend=openai_compat",
     ]
+
+
+def test_sft_cli_selects_adapter_backend_and_maps_adapter_path() -> None:
+    limit, overrides = _parse_cli_arguments(["model=sft", "adapter=outputs/sft/run-id/adapter"])
+
+    assert limit is None
+    assert overrides == [
+        "model.backend=sft",
+        'model.adapter_path="outputs/sft/run-id/adapter"',
+    ]

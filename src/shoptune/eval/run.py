@@ -554,8 +554,19 @@ def _system_metrics_report(
 
 def _create_model(config: DictConfig) -> TextModel:
     backend = OmegaConf.select(config, "model.backend", default="hf")
-    if backend == "hf":
-        return HFLocalModel(config)
+    if backend in {"hf", "sft"}:
+        adapter_path = OmegaConf.select(config, "model.adapter_path", default=None)
+        if backend == "sft" and adapter_path is None:
+            raise ValueError("model=sft requires an adapter path")
+        model = HFLocalModel(config)
+        if model.adapter_path is not None:
+            adapter_name = (
+                model.adapter_path.parent.name
+                if model.adapter_path.name == "adapter"
+                else model.adapter_path.name
+            )
+            config.model.name = f"{model.model_name} + LoRA ({adapter_name})"
+        return model
     if backend == "openai_compat":
         return OpenAICompatModel(config)
     raise ValueError(f"Unsupported model backend: {backend!r}")
@@ -741,12 +752,17 @@ def _parse_cli_arguments(argv: Sequence[str] | None) -> tuple[int | None, list[s
 
     config_overrides: list[str] = []
     for override in overrides:
-        if override.startswith("model="):
+        if override == "model=sft":
+            config_overrides.append("model.backend=sft")
+        elif override.startswith("model="):
             config_overrides.append(f"model.name={override.partition('=')[2]}")
         elif override.startswith("split="):
             config_overrides.append(f"eval.split={override.partition('=')[2]}")
         elif override.startswith("backend="):
             config_overrides.append(f"model.backend={override.partition('=')[2]}")
+        elif override.startswith("adapter="):
+            adapter_path = override.partition("=")[2].replace("\\", "/")
+            config_overrides.append(f"model.adapter_path={json.dumps(adapter_path)}")
         else:
             config_overrides.append(override)
     return arguments.limit, config_overrides
@@ -756,7 +772,15 @@ def main(argv: Sequence[str] | None = None) -> None:
     """Parse Hydra-style overrides and launch the selected model backend."""
     limit, overrides = _parse_cli_arguments(argv)
     config = load_config(overrides)
-    run_evaluation(config, _create_model(config), limit=limit)
+    model = _create_model(config)
+    metrics = run_evaluation(config, model, limit=limit)
+    if OmegaConf.select(config, "model.backend") == "sft":
+        from shoptune.train.registry import register_adapter
+
+        adapter_path = OmegaConf.select(config, "model.adapter_path")
+        if not isinstance(adapter_path, str) or not adapter_path:
+            raise ValueError("model=sft requires a non-empty adapter path")
+        register_adapter(adapter_path, metrics)
 
 
 if __name__ == "__main__":

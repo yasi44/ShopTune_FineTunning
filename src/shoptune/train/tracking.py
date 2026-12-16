@@ -62,7 +62,8 @@ def _get_mlflow() -> Any:
         return importlib.import_module("mlflow")
     except ImportError as exc:
         raise ImportError(
-            'MLflow tracking requires `python -m pip install -e ".[train]"`.'
+            'MLflow tracking requires `python -m pip install -e ".[train]"` '
+            'or `python -m pip install -e ".[eval-hf]"`.'
         ) from exc
 
 

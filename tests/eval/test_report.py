@@ -65,6 +65,10 @@ def test_generate_report_includes_cis_notes_and_task_charts(tmp_path: Path) -> N
     runs_dir = tmp_path / "runs"
     _write_metrics(runs_dir / "model-a" / "metrics.json", "model-a")
     _write_metrics(runs_dir / "model-b" / "metrics.json", "model-b", include_task_b=False)
+    _write_metrics(
+        runs_dir / "model-a-lora" / "metrics.json",
+        "model-a + LoRA (run-123)",
+    )
     output_path = tmp_path / "reports" / "results.md"
     charts_dir = tmp_path / "reports" / "charts"
 
@@ -72,6 +76,7 @@ def test_generate_report_includes_cis_notes_and_task_charts(tmp_path: Path) -> N
 
     report = result.read_text(encoding="utf-8")
     assert "| model-a | test |" in report
+    assert "| model-a + LoRA (run-123) | test |" in report
     assert "80.0% (95% CI: 70.0-90.0%)" in report
     assert "44.0% (95% CI: 34.0-54.0%)" in report
     assert "no labeled rows for this task" in report

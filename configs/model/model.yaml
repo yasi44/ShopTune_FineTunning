@@ -8,8 +8,11 @@ zero_shot_base_models:
   # full: Larger base instruct model for full evaluation.
   full: Qwen/Qwen2.5-7B-Instruct
 
-# backend: Selects local Transformers inference or an OpenAI-compatible endpoint.
+# backend: Selects local Transformers, an SFT adapter, or an OpenAI-compatible endpoint.
 backend: hf
+
+# adapter_path: Optional PEFT LoRA adapter directory to load on top of the base model.
+adapter_path: null
 
 # revision: Optional model revision or commit to pin for reproducibility.
 revision: null

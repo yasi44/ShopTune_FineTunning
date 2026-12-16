@@ -2,8 +2,11 @@
 
 .PHONY: help setup lint format test clean data mlflow-up train-sft train-dpo eval export serve load-test
 
-# model: Evaluation baseline module to run, such as zero_shot or few_shot.
+# model: Evaluation target such as zero_shot, few_shot, or sft.
 model ?= zero_shot
+
+# adapter: Local PEFT adapter directory used by `make eval model=sft`.
+adapter ?=
 
 # mode: Hydra resource mode used by evaluation; smoke is the safe default.
 mode ?= smoke
@@ -13,7 +16,7 @@ train_overrides ?=
 
 # help: List every available Make target and its description.
 help:
-	@python -c "print('Usage: make <target>\n\nTargets:\n  help         List all targets\n  setup        Install the project with development dependencies\n  lint         Run Ruff, Black checks, and mypy\n  format       Format Python code with Ruff and Black\n  test         Run the pytest test suite\n  clean        Remove caches and generated Python/build files\n  data         Reproduce the configured data pipeline with DVC\n  mlflow-up    Start the local MLflow tracking server\n  	train-sft    Run supervised fine-tuning (mode=smoke or full)\n  train-dpo    Not implemented yet (Phase 6)\n  	eval         Run a baseline (model=zero_shot, few_shot, or classical; mode=smoke)\n  export       Not implemented yet (Phase 7)\n  serve        Not implemented yet (Phase 7)\n  load-test    Not implemented yet (Phase 8)')"
+	@python -c "print('Usage: make <target>\n\nTargets:\n  help         List all targets\n  setup        Install the project with development dependencies\n  lint         Run Ruff, Black checks, and mypy\n  format       Format Python code with Ruff and Black\n  test         Run the pytest test suite\n  clean        Remove caches and generated Python/build files\n  data         Reproduce the configured data pipeline with DVC\n  mlflow-up    Start the local MLflow tracking server\n  	train-sft    Run supervised fine-tuning (mode=smoke or full)\n  train-dpo    Not implemented yet (Phase 6)\n  		eval         Run a baseline or SFT adapter evaluation and refresh reports\n  export       Not implemented yet (Phase 7)\n  serve        Not implemented yet (Phase 7)\n  load-test    Not implemented yet (Phase 8)')"
 
 # setup: Install the package in editable mode with development dependencies.
 setup:
@@ -56,7 +59,11 @@ train-dpo:
 
 # eval: Run a baseline and refresh reports/results.md plus task comparison charts.
 eval:
+ifeq ($(model),sft)
+	python -m shoptune.eval.run model=sft adapter="$(adapter)" mode=$(mode)
+else
 	python -m shoptune.baselines.$(model) mode=$(mode)
+endif
 	python -m shoptune.eval.report
 
 # export: Reserved for model export and quantization in Phase 7.
