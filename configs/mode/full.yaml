@@ -16,6 +16,7 @@ data:
   val_examples_per_task: 1000
   test_examples_per_task: 1000
   download_sample_size: null
+  synthetic_product_limit: null
 
 # train: Sets a baseline batch size for the eventual full-mode training stage.
 train:

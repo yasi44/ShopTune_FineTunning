@@ -37,3 +37,16 @@ near_duplicate_threshold: 0.85
 # amazon_metadata_categories: Product metadata categories to download from Amazon Reviews 2023.
 amazon_metadata_categories:
   - All_Beauty
+
+# teacher_*: OpenAI-compatible settings used for synthetic Task C generation.
+teacher_base_url: http://localhost:8000/v1
+teacher_model: local
+teacher_api_key_env: OPENAI_API_KEY # pragma: allowlist secret
+teacher_timeout_seconds: 60.0
+teacher_max_retries: 3
+teacher_backoff_seconds: 1.0
+teacher_cache_dir: data/cache/teacher
+teacher_input_price_per_1k_tokens: 0.0
+teacher_output_price_per_1k_tokens: 0.0
+synthetic_unanswerable_ratio: 0.25
+synthetic_product_limit: null
