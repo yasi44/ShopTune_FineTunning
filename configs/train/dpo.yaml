@@ -40,3 +40,30 @@ output_dir: outputs/dpo
 
 # seed: Random seed for preference-pair ordering and DPO training.
 seed: 42
+
+# sft_adapter_path: SFT adapter sampled to produce on-policy preference negatives.
+sft_adapter_path: outputs/sft/best/adapter
+
+# max_preference_pairs: Maximum combined off-policy and on-policy pairs written.
+max_preference_pairs: 5000
+
+# samples_per_prompt: Number of independently sampled SFT answers per train prompt.
+samples_per_prompt: 2
+
+# sampling_temperature: Sampling temperature used to expose varied policy mistakes.
+sampling_temperature: 0.8
+
+# nli_enabled: Use Phase 3 NLI faithfulness probabilities to identify ungrounded answers.
+nli_enabled: true
+
+# judge_enabled: Also use the configured Phase 3 judge when NLI is inconclusive or unavailable.
+judge_enabled: false
+
+# faithfulness_threshold: NLI scores below this entailment probability count as ungrounded.
+faithfulness_threshold: 0.6
+
+# judge_reject_score: Judge scores at or below this 1-5 value count as ungrounded.
+judge_reject_score: 2
+
+# validation_fraction: Fraction of distinct training products held out for DPO validation.
+validation_fraction: 0.05

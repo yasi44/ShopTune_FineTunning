@@ -206,7 +206,38 @@ stages:
       - configs/train/train.yaml:
           - seed
     outs:
-      - data/processed
+      - data/processed/train.jsonl
+      - data/processed/val.jsonl
+      - data/processed/test.jsonl
+      - data/processed/test.sha256
+
+  dpo_preferences:
+    cmd: python -m shoptune.data.preferences --mode full
+    deps:
+      - data/processed/train.jsonl
+      - data/processed/test.jsonl
+      - outputs/sft/best/adapter
+      - src/shoptune/data/preferences.py
+      - src/shoptune/data/io.py
+      - src/shoptune/data/schemas.py
+      - src/shoptune/eval/metrics_qa.py
+      - src/shoptune/eval/models.py
+      - src/shoptune/utils/config.py
+      - src/shoptune/utils/seed.py
+      - pyproject.toml
+    params:
+      - configs/config.yaml:
+          - defaults
+      - configs/data/data.yaml:
+          - processed_dir
+          - synthetic_nli_model
+      - configs/train/dpo.yaml
+      - configs/model/model.yaml
+      - configs/eval/eval.yaml
+    outs:
+      - data/processed/dpo_train.jsonl
+      - data/processed/dpo_val.jsonl
+      - data/processed/dpo_preference_report.json
 
   stats:
     cmd: python -m shoptune.data.stats

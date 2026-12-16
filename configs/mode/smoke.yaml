@@ -75,3 +75,21 @@ train:
     output_dir: outputs/smoke/dpo
     # seed: Use the project smoke seed for repeatable DPO checks.
     seed: 42
+    # sft_adapter_path: Smoke-trained SFT adapter used for sampled preference answers.
+    sft_adapter_path: outputs/smoke/sft/adapter
+    # max_preference_pairs: Keep the smoke preference set deliberately tiny.
+    max_preference_pairs: 8
+    # samples_per_prompt: Sample two policy answers per train Task C prompt.
+    samples_per_prompt: 2
+    # sampling_temperature: Add modest diversity to smoke policy samples.
+    sampling_temperature: 0.8
+    # nli_enabled: Disable model downloads in smoke mode; enable the judge explicitly if configured.
+    nli_enabled: false
+    # judge_enabled: Do not call an external judge during smoke data generation.
+    judge_enabled: false
+    # faithfulness_threshold: NLI rejection threshold retained for full mode compatibility.
+    faithfulness_threshold: 0.6
+    # judge_reject_score: Judge rejection score retained for full mode compatibility.
+    judge_reject_score: 2
+    # validation_fraction: Hold out a small product-disjoint preference validation sample.
+    validation_fraction: 0.2

@@ -6,8 +6,10 @@ import pytest
 
 from shoptune.data.preferences import (
     PERTURBATION_TYPES,
+    generate_on_policy_preference_pairs,
     generate_preference_pairs,
     make_preference_pair,
+    split_preference_pairs_by_product,
 )
 from shoptune.data.schemas import Example
 from shoptune.eval.metrics_qa import REFUSAL_TEXT
@@ -86,3 +88,83 @@ def test_non_train_or_non_qa_example_cannot_be_paired() -> None:
     """Direct pair construction rejects examples outside the allowed partition."""
     with pytest.raises(ValueError, match="train Task C"):
         make_preference_pair(qa_example(split="test"), random.Random(1))
+
+
+class FakeSampler:
+    """Return reproducible fake SFT generations without loading a model."""
+
+    def sample(
+        self,
+        example: Example,
+        *,
+        num_samples: int,
+        temperature: float,
+    ) -> list[str]:
+        assert num_samples == 2
+        assert temperature == 0.7
+        return ["The shirt is red.", "The shirt is green."]
+
+
+class FakeScorer:
+    """Mark each fake model response as ungrounded."""
+
+    def score(self, product_facts: list[str], answers: list[str]) -> list[float]:
+        assert len(product_facts) == len(answers)
+        return [0.1] * len(answers)
+
+
+def test_on_policy_generator_pairs_fake_ungrounded_samples_with_gold() -> None:
+    examples = [qa_example()]
+
+    pairs, stats = generate_on_policy_preference_pairs(
+        examples,
+        FakeSampler(),
+        nli_scorer=FakeScorer(),
+        samples_per_prompt=2,
+        temperature=0.7,
+    )
+
+    assert len(pairs) == 2
+    assert all(pair["prompt"] == f"{examples[0].system}\n\n{examples[0].input}" for pair in pairs)
+    assert all(pair["chosen"] == examples[0].output for pair in pairs)
+    assert all(pair["rejected"] in {"The shirt is red.", "The shirt is green."} for pair in pairs)
+    assert all(pair["meta"]["perturbation_type"] == "on_policy_ungrounded" for pair in pairs)
+    assert stats == {
+        "sampled_answers": 2,
+        "ungrounded_answers": 2,
+        "on_policy_pairs": 2,
+        "real_hallucination_rate": 1.0,
+    }
+
+
+def test_product_split_keeps_products_together_and_rejects_test_leakage() -> None:
+    pairs = [
+        {"meta": {"product_id": f"P-{index}"}, "chosen": "gold", "rejected": "bad"}
+        for index in range(10)
+    ]
+    test_rows = [
+        qa_example(
+            split="test",
+            example_id="test",
+        )
+    ]
+
+    train_pairs, val_pairs = split_preference_pairs_by_product(
+        pairs,
+        test_rows,
+        validation_fraction=0.2,
+        seed=3,
+    )
+
+    train_products = {pair["meta"]["product_id"] for pair in train_pairs}
+    val_products = {pair["meta"]["product_id"] for pair in val_pairs}
+    assert train_products.isdisjoint(val_products)
+    assert "P-1" not in train_products | val_products
+    assert val_pairs
+
+    with pytest.raises(ValueError, match="overlaps the frozen test"):
+        split_preference_pairs_by_product(
+            [{"meta": {"product_id": "P-1"}}, {"meta": {"product_id": "P-2"}}],
+            test_rows,
+            validation_fraction=0.2,
+        )
