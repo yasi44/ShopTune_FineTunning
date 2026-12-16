@@ -43,6 +43,9 @@ warmup_ratio: 0.03
 # epochs: Maximum number of complete passes over the training set.
 epochs: 3
 
+# max_steps: Uses a fixed optimizer-step limit; -1 lets epochs determine training length.
+max_steps: -1
+
 # per_device_train_batch_size: Number of sequences processed by each device in one update.
 per_device_train_batch_size: 1
 

@@ -208,11 +208,18 @@ def _build_training_arguments(
     logging_steps = _positive_int(cfg, "train.logging_steps")
     save_total_limit = _positive_int(cfg, "train.save_total_limit")
     epochs = _required_value(cfg, "train.epochs")
+    max_steps = _required_value(cfg, "train.max_steps")
     learning_rate = _required_value(cfg, "train.learning_rate")
     warmup_ratio = _required_value(cfg, "train.warmup_ratio")
     max_length = _positive_int(cfg, "train.max_seq_length")
     if isinstance(epochs, bool) or not isinstance(epochs, int | float) or epochs <= 0:
         raise ValueError("train.epochs must be positive")
+    if (
+        isinstance(max_steps, bool)
+        or not isinstance(max_steps, int)
+        or (max_steps != -1 and max_steps <= 0)
+    ):
+        raise ValueError("train.max_steps must be -1 or a positive integer")
     if (
         isinstance(learning_rate, bool)
         or not isinstance(learning_rate, int | float)
@@ -248,6 +255,8 @@ def _build_training_arguments(
         "warmup_ratio": float(warmup_ratio),
         # This caps how many full passes the trainer makes over the mixed dataset.
         "num_train_epochs": float(epochs),
+        # A positive limit makes short smoke checks stop at an exact optimizer step.
+        "max_steps": max_steps,
         # One example is processed per device before gradient accumulation.
         "per_device_train_batch_size": per_device_batch_size,
         # This controls validation memory independently from training accumulation.

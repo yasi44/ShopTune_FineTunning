@@ -30,6 +30,8 @@ train:
   quantization: none
   # epochs: Runs one pass to keep a smoke training check short.
   epochs: 1
+  # max_steps: Caps smoke-mode optimizer updates so a short training check is repeatable.
+  max_steps: 20
   # tiny_subset: Limits smoke training data while preserving coverage of all three tasks.
   tiny_subset: true
   # train_examples_per_task: Uses a small number of examples per task for smoke runs.

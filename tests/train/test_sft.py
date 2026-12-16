@@ -100,6 +100,7 @@ def test_sft_arguments_enforce_effective_batch_and_completion_only_loss(
 
     assert args["gradient_accumulation_steps"] == 32
     assert args["per_device_train_batch_size"] == 1
+    assert args["max_steps"] == 20
     assert args["lr_scheduler_type"] == "cosine"
     assert args["warmup_ratio"] == pytest.approx(0.03)
     assert args["eval_steps"] == 5
