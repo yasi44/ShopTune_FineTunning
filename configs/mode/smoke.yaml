@@ -36,5 +36,9 @@ train:
   train_examples_per_task: 500
   # per_device_train_batch_size: Keeps smoke updates small enough for limited memory.
   per_device_train_batch_size: 1
+  # eval_steps: Validates frequently so short smoke runs exercise early stopping.
+  eval_steps: 5
+  # logging_steps: Emits loss and throughput metrics throughout the short smoke run.
+  logging_steps: 1
   # batch_size: Retains the existing short-form batch setting for compatibility.
   batch_size: 1

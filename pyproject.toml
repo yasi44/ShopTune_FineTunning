@@ -87,6 +87,8 @@ module = [
     "spacy.*",
     "transformers",
     "transformers.*",
+    "trl",
+    "trl.*",
     "peft",
     "peft.*",
     "yaml",

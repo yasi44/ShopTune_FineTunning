@@ -64,6 +64,15 @@ gradient_checkpointing: true
 # early_stopping_patience: Stops training after this many validation checks without improvement.
 early_stopping_patience: 2
 
+# eval_steps: Runs validation every 50 optimizer steps to monitor generalization.
+eval_steps: 50
+
+# logging_steps: Logs training loss and throughput every 10 optimizer steps.
+logging_steps: 10
+
+# save_total_limit: Retains at most two checkpoints to bound intermediate disk use.
+save_total_limit: 2
+
 # task_mix_weights: Relative sampling weight for the three multi-task objectives.
 task_mix_weights:
   attribute_extraction: 1.0

@@ -10,7 +10,7 @@ mode ?= smoke
 
 # help: List every available Make target and its description.
 help:
-	@python -c "print('Usage: make <target>\n\nTargets:\n  help         List all targets\n  setup        Install the project with development dependencies\n  lint         Run Ruff, Black checks, and mypy\n  format       Format Python code with Ruff and Black\n  test         Run the pytest test suite\n  clean        Remove caches and generated Python/build files\n  data         Reproduce the configured data pipeline with DVC\n  mlflow-up    Start the local MLflow tracking server\n  train-sft    Not implemented yet (Phase 4)\n  train-dpo    Not implemented yet (Phase 6)\n  	eval         Run a baseline (model=zero_shot, few_shot, or classical; mode=smoke)\n  export       Not implemented yet (Phase 7)\n  serve        Not implemented yet (Phase 7)\n  load-test    Not implemented yet (Phase 8)')"
+	@python -c "print('Usage: make <target>\n\nTargets:\n  help         List all targets\n  setup        Install the project with development dependencies\n  lint         Run Ruff, Black checks, and mypy\n  format       Format Python code with Ruff and Black\n  test         Run the pytest test suite\n  clean        Remove caches and generated Python/build files\n  data         Reproduce the configured data pipeline with DVC\n  mlflow-up    Start the local MLflow tracking server\n  	train-sft    Run supervised fine-tuning (mode=smoke or full)\n  train-dpo    Not implemented yet (Phase 6)\n  	eval         Run a baseline (model=zero_shot, few_shot, or classical; mode=smoke)\n  export       Not implemented yet (Phase 7)\n  serve        Not implemented yet (Phase 7)\n  load-test    Not implemented yet (Phase 8)')"
 
 # setup: Install the package in editable mode with development dependencies.
 setup:
@@ -43,9 +43,9 @@ data:
 mlflow-up:
 	docker compose up -d mlflow
 
-# train-sft: Reserved for SFT implementation in Phase 4.
+# train-sft: Run supervised fine-tuning with the selected Hydra mode.
 train-sft:
-	@python -c "print('Not implemented yet (Phase 4)')"
+	python -m shoptune.train.sft mode=$(mode)
 
 # train-dpo: Reserved for DPO implementation in Phase 6.
 train-dpo:
