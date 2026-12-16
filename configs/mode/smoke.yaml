@@ -24,6 +24,7 @@ data:
   test_examples_per_task: 100
   download_sample_size: 500
   synthetic_product_limit: 50
+  synthetic_nli_enabled: false
 
 # train: Keeps smoke training CPU-friendly and resource-light.
 train:

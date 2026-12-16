@@ -50,3 +50,6 @@ teacher_input_price_per_1k_tokens: 0.0
 teacher_output_price_per_1k_tokens: 0.0
 synthetic_unanswerable_ratio: 0.25
 synthetic_product_limit: null
+synthetic_nli_threshold: 0.6
+synthetic_nli_enabled: true
+synthetic_nli_model: cross-encoder/nli-deberta-v3-base

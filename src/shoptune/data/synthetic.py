@@ -16,10 +16,17 @@ from pathlib import Path
 from typing import Annotated, Any, Protocol
 
 import typer
-from pydantic import BaseModel, ConfigDict, ValidationError
+from pydantic import BaseModel, ConfigDict, ValidationError, field_validator
 
+from shoptune.data.dedup import near_dedup
+from shoptune.data.io import read_jsonl
+from shoptune.data.schemas import Example
 from shoptune.data.teacher import TeacherClient
-from shoptune.eval.metrics_qa import REFUSAL_TEXT
+from shoptune.eval.metrics_qa import (
+    REFUSAL_TEXT,
+    EntailmentScorer,
+    NLIEntailmentScorer,
+)
 from shoptune.utils.config import load_config
 from shoptune.utils.logging import get_logger
 
@@ -51,6 +58,14 @@ class RawQAItem(BaseModel):
     answer: str
     supporting_fact_ids: list[str]
 
+    @field_validator("answer")
+    @classmethod
+    def answer_has_at_most_80_words(cls, value: str) -> str:
+        """Reject answers longer than the grounded-QA limit."""
+        if len(value.split()) > 80:
+            raise ValueError("answer must be at most 80 words")
+        return value
+
 
 @dataclass(frozen=True)
 class GenerationStats:
@@ -65,6 +80,44 @@ class GenerationStats:
     def unanswerable_ratio(self) -> float:
         """Return the observed unanswerable share, or zero for no items."""
         return self.unanswerable / self.items if self.items else 0.0
+
+
+class FilterStats:
+    """Counts and rates for ordered synthetic QA filters."""
+
+    def __init__(self, input_rows: int) -> None:
+        self.input_rows = input_rows
+        self.output_rows = 0
+        self.stage_inputs = {
+            "schema_and_length": 0,
+            "fact_citations": 0,
+            "grounding_nli": 0,
+            "near_duplicate_question": 0,
+            "test_split_leakage": 0,
+        }
+        self.rejections = {
+            "schema_and_length": 0,
+            "fact_citations": 0,
+            "grounding_nli": 0,
+            "near_duplicate_question": 0,
+            "test_split_leakage": 0,
+        }
+
+    def report(self) -> dict[str, Any]:
+        """Serialize input, output, rejection counts, and rejection rates."""
+        filters: dict[str, dict[str, int | float]] = {}
+        for name, rejected in self.rejections.items():
+            stage_input = self.stage_inputs[name]
+            filters[name] = {
+                "rejected": rejected,
+                "rate": rejected / stage_input if stage_input else 0.0,
+            }
+        return {
+            "input_rows": self.input_rows,
+            "output_rows": self.output_rows,
+            "filters": filters,
+            "total_rejected": sum(self.rejections.values()),
+        }
 
 
 def load_teacher_prompt(path: str | Path = PROMPT_PATH) -> str:
@@ -258,7 +311,280 @@ def generate_raw_qa(
     return stats
 
 
+def read_jsonl_rows(path: str | Path) -> list[dict[str, Any]]:
+    """Read raw or filtered synthetic QA JSONL rows."""
+    file_path = Path(path)
+    if not file_path.exists():
+        raise FileNotFoundError(f"synthetic QA file not found: {file_path}")
+    rows: list[dict[str, Any]] = []
+    with file_path.open("r", encoding="utf-8") as file:
+        for line_number, line in enumerate(file, start=1):
+            if not line.strip():
+                continue
+            try:
+                row = json.loads(line)
+            except json.JSONDecodeError as error:
+                raise ValueError(f"{file_path}:{line_number}: line is not valid JSON") from error
+            if not isinstance(row, dict):
+                raise ValueError(f"{file_path}:{line_number}: synthetic QA row must be an object")
+            rows.append(row)
+    return rows
+
+
+def read_fact_map(path: str | Path) -> tuple[dict[str, str], dict[str, set[str]]]:
+    """Build global fact text and product-to-fact-ID lookup maps."""
+    fact_text: dict[str, str] = {}
+    product_facts: dict[str, set[str]] = {}
+    for block in read_fact_blocks(path):
+        product_id = str(block.get("product_id", "")).strip()
+        fact_ids: set[str] = set()
+        facts = block.get("facts")
+        if not isinstance(facts, list):
+            continue
+        for fact in facts:
+            if not isinstance(fact, dict):
+                continue
+            fact_id = fact.get("fact_id")
+            if not isinstance(fact_id, str):
+                continue
+            fact_ids.add(fact_id)
+            label = str(fact.get("label", "")).strip()
+            value = str(fact.get("value", "")).strip()
+            fact_text[fact_id] = f"{label}: {value}" if label else value
+        if product_id:
+            product_facts.setdefault(product_id, set()).update(fact_ids)
+    return fact_text, product_facts
+
+
+def _normalized_product_id(value: Any) -> str | None:
+    if value is None:
+        return None
+    normalized = str(value).strip().casefold()
+    return normalized or None
+
+
+def _test_split_product_ids(test_path: str | Path) -> set[str]:
+    """Read product IDs from the frozen test split."""
+    path = Path(test_path)
+    if not path.exists():
+        return set()
+    return {
+        normalized
+        for example in read_jsonl(path)
+        if (normalized := _normalized_product_id(example.meta.get("product_id"))) is not None
+    }
+
+
+def filter_raw_qa(
+    raw_path: str | Path,
+    fact_blocks_path: str | Path,
+    test_split_path: str | Path | None,
+    *,
+    output_path: str | Path,
+    report_path: str | Path,
+    nli_scorer: EntailmentScorer | None = None,
+    nli_threshold: float = 0.6,
+    near_duplicate_threshold: float = 0.85,
+    skip_nli: bool = False,
+) -> dict[str, Any]:
+    """Apply ordered grounding filters to raw synthetic QA rows."""
+    if not 0.0 <= nli_threshold <= 1.0:
+        raise ValueError("synthetic_nli_threshold must be between 0 and 1")
+    if not 0.0 < near_duplicate_threshold < 1.0:
+        raise ValueError("near_duplicate_threshold must be greater than 0 and less than 1")
+
+    raw_rows = read_jsonl_rows(raw_path)
+    fact_text, product_facts = read_fact_map(fact_blocks_path)
+    test_product_ids = (
+        _test_split_product_ids(test_split_path) if test_split_path is not None else set()
+    )
+    stats = FilterStats(len(raw_rows))
+
+    schema_valid: list[dict[str, Any]] = []
+    stats.stage_inputs["schema_and_length"] = len(raw_rows)
+    for row in raw_rows:
+        try:
+            item = RawQAItem.model_validate(
+                {
+                    "question": row.get("question"),
+                    "answer": row.get("answer"),
+                    "supporting_fact_ids": row.get("supporting_fact_ids"),
+                }
+            )
+            if not item.question.strip():
+                raise ValueError("question must be non-empty")
+        except (ValidationError, ValueError):
+            stats.rejections["schema_and_length"] += 1
+            continue
+        row_copy = dict(row)
+        row_copy["question"] = item.question
+        row_copy["answer"] = item.answer
+        row_copy["supporting_fact_ids"] = item.supporting_fact_ids
+        schema_valid.append(row_copy)
+
+    citation_valid: list[dict[str, Any]] = []
+    stats.stage_inputs["fact_citations"] = len(schema_valid)
+    for row in schema_valid:
+        answer = str(row["answer"])
+        fact_ids = row["supporting_fact_ids"]
+        if not isinstance(fact_ids, list) or not all(
+            isinstance(fact_id, str) for fact_id in fact_ids
+        ):
+            stats.rejections["fact_citations"] += 1
+            continue
+
+        meta = row.get("meta")
+        product_id = meta.get("product_id") if isinstance(meta, dict) else None
+        product_id_text = str(product_id).strip() if product_id is not None else ""
+        existing_ids = product_facts.get(product_id_text, set())
+
+        if answer == REFUSAL_TEXT:
+            if fact_ids:
+                stats.rejections["fact_citations"] += 1
+                continue
+        else:
+            if not fact_ids:
+                stats.rejections["fact_citations"] += 1
+                continue
+            if any(fact_id not in existing_ids for fact_id in fact_ids):
+                stats.rejections["fact_citations"] += 1
+                continue
+        citation_valid.append(row)
+
+    grounding_valid: list[dict[str, Any]] = []
+    stats.stage_inputs["grounding_nli"] = len(citation_valid)
+    if skip_nli or nli_scorer is None:
+        grounding_valid = citation_valid
+    else:
+        answerable_rows = [row for row in citation_valid if row["answer"] != REFUSAL_TEXT]
+        premises: list[str] = []
+        for row in answerable_rows:
+            fact_ids = row["supporting_fact_ids"]
+            premises.append(
+                " ".join(fact_text[fact_id] for fact_id in fact_ids if fact_id in fact_text)
+            )
+        answers = [str(row["answer"]) for row in answerable_rows]
+        scores = nli_scorer.score(premises, answers)
+        if len(scores) != len(answerable_rows):
+            raise ValueError("NLI scorer returned a different number of scores than requested")
+        score_by_row = {id(row): score for row, score in zip(answerable_rows, scores, strict=True)}
+        for row in citation_valid:
+            if row["answer"] == REFUSAL_TEXT:
+                grounding_valid.append(row)
+            elif score_by_row[id(row)] >= nli_threshold:
+                grounding_valid.append(row)
+            else:
+                stats.rejections["grounding_nli"] += 1
+
+    dedup_examples: list[Example] = []
+    dedup_rows: dict[str, dict[str, Any]] = {}
+    stats.stage_inputs["near_duplicate_question"] = len(grounding_valid)
+    for index, row in enumerate(grounding_valid):
+        example_id = f"synthetic-{index}"
+        meta = row.get("meta")
+        product_id = meta.get("product_id") if isinstance(meta, dict) else None
+        dedup_examples.append(
+            Example(
+                id=example_id,
+                task="grounded_qa",
+                system="Answer using only supplied product facts.",
+                input=str(row["question"]),
+                output="",
+                source="teacher",
+                split="train",
+                meta={"product_id": product_id},
+            )
+        )
+        dedup_rows[example_id] = row
+    kept_examples, duplicate_count = near_dedup(
+        dedup_examples,
+        threshold=near_duplicate_threshold,
+    )
+    stats.rejections["near_duplicate_question"] = duplicate_count
+    dedup_valid = [dedup_rows[example.id] for example in kept_examples]
+
+    filtered: list[dict[str, Any]] = []
+    stats.stage_inputs["test_split_leakage"] = len(dedup_valid)
+    for row in dedup_valid:
+        meta = row.get("meta")
+        product_id = meta.get("product_id") if isinstance(meta, dict) else None
+        normalized = _normalized_product_id(product_id)
+        if normalized is not None and normalized in test_product_ids:
+            stats.rejections["test_split_leakage"] += 1
+            continue
+        filtered.append(row)
+
+    destination = Path(output_path)
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    with destination.open("w", encoding="utf-8", newline="\n") as file:
+        for row in filtered:
+            file.write(json.dumps(row, ensure_ascii=False, sort_keys=True))
+            file.write("\n")
+
+    stats.output_rows = len(filtered)
+    report_destination = Path(report_path)
+    report_destination.parent.mkdir(parents=True, exist_ok=True)
+    report_destination.write_text(
+        json.dumps(stats.report(), indent=2, ensure_ascii=False) + "\n",
+        encoding="utf-8",
+    )
+    LOGGER.info("synthetic_filter_complete", **stats.report())
+    return stats.report()
+
+
 app = typer.Typer(no_args_is_help=True)
+
+
+@app.command("filter")
+def filter_synthetic(
+    mode: Annotated[str | None, typer.Option("--mode")] = None,
+    input_path: Annotated[Path | None, typer.Option("--input-path")] = None,
+    fact_blocks_path: Annotated[Path | None, typer.Option("--fact-blocks-path")] = None,
+    test_split_path: Annotated[Path | None, typer.Option("--test-split-path")] = None,
+    output_path: Annotated[Path | None, typer.Option("--output-path")] = None,
+    report_path: Annotated[Path | None, typer.Option("--report-path")] = None,
+    skip_nli: Annotated[
+        bool,
+        typer.Option(
+            "--skip-nli",
+            help="Skip the NLI grounding check, for example in smoke/offline runs.",
+        ),
+    ] = False,
+) -> None:
+    """Filter raw teacher-generated Task C QA rows."""
+    if mode is not None and mode not in ("smoke", "full"):
+        raise typer.BadParameter("mode must be 'smoke' or 'full'")
+    overrides = [f"mode={mode}"] if mode is not None else None
+    config = load_config(overrides)
+    configured_mode = config.mode.name
+    if configured_mode not in ("smoke", "full"):
+        raise ValueError(f"unsupported configured mode: {configured_mode}")
+
+    data = config.data
+    source_path = input_path or Path(data.interim_dir) / "qa_raw.jsonl"
+    facts_path = fact_blocks_path or Path(data.interim_dir) / "catalog_facts.jsonl"
+    test_path = (
+        test_split_path if test_split_path is not None else Path(data.processed_dir) / "test.jsonl"
+    )
+    destination = output_path or Path(data.interim_dir) / "qa_filtered.jsonl"
+    filter_report = report_path or Path("data/reports/synthetic_filter_report.json")
+
+    nli_scorer: EntailmentScorer | None = None
+    nli_enabled = bool(data.synthetic_nli_enabled) and not skip_nli
+    if nli_enabled:
+        nli_scorer = NLIEntailmentScorer(model_name=str(data.synthetic_nli_model))
+
+    filter_raw_qa(
+        source_path,
+        facts_path,
+        test_path,
+        output_path=destination,
+        report_path=filter_report,
+        nli_scorer=nli_scorer,
+        nli_threshold=float(data.synthetic_nli_threshold),
+        near_duplicate_threshold=float(data.near_duplicate_threshold),
+        skip_nli=skip_nli,
+    )
 
 
 @app.command()
