@@ -46,3 +46,32 @@ train:
   logging_steps: 1
   # batch_size: Retains the existing short-form batch setting for compatibility.
   batch_size: 1
+
+  # dpo: Small, short settings for exercising the preference-training path in smoke mode.
+  dpo:
+    # beta: Keep the standard DPO preference strength for smoke runs.
+    beta: 0.1
+    # learning_rate: Use a conservative rate for the already-trained SFT adapter.
+    learning_rate: 0.000001
+    # epochs: Limit smoke DPO to a single pass over its tiny pair set.
+    epochs: 1
+    # per_device_train_batch_size: Keep each preference pair update memory-light.
+    per_device_train_batch_size: 1
+    # gradient_accumulation_steps: Avoid lengthy accumulation in a smoke run.
+    gradient_accumulation_steps: 1
+    # max_prompt_length: Truncate smoke prompts to a short token budget.
+    max_prompt_length: 128
+    # max_response_length: Truncate each chosen/rejected response to a short budget.
+    max_response_length: 64
+    # max_length: Keep total tokenized prompt plus response below 192 tokens.
+    max_length: 192
+    # reference_model: Start the policy and its frozen reference from the SFT adapter.
+    reference_model: sft_adapter
+    # ref_model: Let TRL create the reference adapter copy for the loaded PEFT model.
+    ref_model: null
+    # reference_adapter_name: Use TRL's conventional name for the reference adapter.
+    reference_adapter_name: ref
+    # output_dir: Keep smoke DPO artifacts separate from full training outputs.
+    output_dir: outputs/smoke/dpo
+    # seed: Use the project smoke seed for repeatable DPO checks.
+    seed: 42

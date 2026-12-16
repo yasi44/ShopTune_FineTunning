@@ -28,11 +28,12 @@ eval-hf = ["torch", "transformers", "peft", "mlflow"]
 eval-api = ["openai"]
 eval-nli = ["sentence-transformers"]
 eval-classical = ["torch", "transformers", "sentencepiece", "spacy"]
+bench = ["lm-eval[hf]"]
 train = [
     "torch",
     "transformers",
     "peft",
-    "trl",
+    "trl>=1.20.0,<2",
     "accelerate",
     "datasets",
     "bitsandbytes; platform_system == 'Linux'",

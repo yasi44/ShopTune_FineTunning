@@ -1,0 +1,42 @@
+# @package train.dpo
+
+# beta: Preference-loss temperature; 0.1 is TRL's standard DPO starting point.
+beta: 0.1
+
+# learning_rate: Much lower than SFT's 2e-4 to make preference updates conservative
+# and reduce the chance of destabilizing the already useful SFT behavior.
+learning_rate: 0.000005
+
+# epochs: Number of passes over the preference pairs; one limits overfitting to them.
+epochs: 1
+
+# per_device_train_batch_size: Preference pairs processed per device step.
+per_device_train_batch_size: 1
+
+# gradient_accumulation_steps: Accumulate 16 microbatches before updating LoRA weights.
+gradient_accumulation_steps: 16
+
+# max_prompt_length: Project-level prompt truncation limit applied before DPO tokenization.
+max_prompt_length: 1024
+
+# max_response_length: Project-level chosen/rejected completion truncation limit.
+max_response_length: 512
+
+# max_length: TRL 1.20's combined prompt-plus-completion token limit.
+max_length: 1536
+
+# reference_model: Use the loaded SFT adapter as the initial policy and reference source.
+reference_model: sft_adapter
+
+# ref_model: Pass null to DPOTrainer; with a loaded PeftModel, TRL 1.20 creates a
+# frozen reference adapter copied from the SFT adapter instead of using the bare base.
+ref_model: null
+
+# reference_adapter_name: TRL 1.20 stores the frozen reference copy under this adapter name.
+reference_adapter_name: ref
+
+# output_dir: Directory for DPO checkpoints, logs, and the resulting adapter.
+output_dir: outputs/dpo
+
+# seed: Random seed for preference-pair ordering and DPO training.
+seed: 42
