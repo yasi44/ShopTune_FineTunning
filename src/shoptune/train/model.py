@@ -91,7 +91,7 @@ def load_base_model(cfg: DictConfig) -> Any:
     """
     try:
         import torch
-        from transformers import AutoModelForCausalLM, BitsAndBytesConfig
+        from transformers import AutoModelForCausalLM, BitsAndBytesConfig, PreTrainedModel
     except ImportError as exc:
         raise ImportError(
             "Training model loading requires shoptune[train]. "
@@ -112,6 +112,9 @@ def load_base_model(cfg: DictConfig) -> Any:
         "revision": revision,
         "trust_remote_code": trust_remote_code,
     }
+    if hasattr(PreTrainedModel, "set_use_kernels"):
+        # Optional Hub kernels can require platform-specific packages such as Triton.
+        model_kwargs["use_kernels"] = False
 
     if quantization == "nf4":
         if not torch.cuda.is_available():

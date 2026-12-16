@@ -168,6 +168,7 @@ def _build_training_arguments(
     *,
     world_size: int,
     use_bf16: bool,
+    num_training_examples: int,
 ) -> dict[str, Any]:
     """Build and validate the commented SFTConfig argument mapping.
 
@@ -176,6 +177,7 @@ def _build_training_arguments(
         checkpoint_dir: Directory for periodic trainer checkpoints.
         world_size: Number of distributed training processes.
         use_bf16: Whether the active CUDA device supports bfloat16 training.
+        num_training_examples: Number of rows in the task-mixed training dataset.
 
     Returns:
         Keyword arguments suitable for ``trl.SFTConfig``.
@@ -184,7 +186,9 @@ def _build_training_arguments(
         ValueError: If batch sizes, evaluation intervals, or training values are invalid.
 
     Example:
-        >>> args = _build_training_arguments(cfg, Path("checkpoints"), world_size=1, use_bf16=False)
+        >>> args = _build_training_arguments(
+        ...     cfg, Path("checkpoints"), world_size=1, use_bf16=False, num_training_examples=684
+        ... )
         >>> args["gradient_accumulation_steps"]
         32
     """
@@ -193,6 +197,8 @@ def _build_training_arguments(
     effective_batch_size = _positive_int(cfg, "train.effective_batch_size")
     if world_size <= 0:
         raise ValueError("world_size must be positive")
+    if num_training_examples <= 0:
+        raise ValueError("num_training_examples must be positive")
 
     # This invariant prevents silent batch-size changes when switching devices.
     actual_effective_batch = per_device_batch_size * accumulation_steps * world_size
@@ -235,6 +241,12 @@ def _build_training_arguments(
     ):
         raise ValueError("train.warmup_ratio must be in [0, 1)")
 
+    updates_per_epoch = math.ceil(
+        num_training_examples / (per_device_batch_size * accumulation_steps * world_size)
+    )
+    total_training_steps = max_steps if max_steps > 0 else math.ceil(updates_per_epoch * epochs)
+    warmup_steps = math.ceil(total_training_steps * warmup_ratio)
+
     # Compute in mixed precision only when this specific device supports bf16.
     gradient_checkpointing = bool(_required_value(cfg, "train.gradient_checkpointing"))
     packing = bool(_required_value(cfg, "train.packing"))
@@ -251,8 +263,8 @@ def _build_training_arguments(
         "learning_rate": float(learning_rate),
         # Cosine annealing lowers the learning rate smoothly after warmup.
         "lr_scheduler_type": str(_required_value(cfg, "train.lr_scheduler")),
-        # Warmup reserves this fraction of optimizer steps to ramp up the rate.
-        "warmup_ratio": float(warmup_ratio),
+        # TRL's SFTConfig accepts an integer warmup step count, not a ratio.
+        "warmup_steps": warmup_steps,
         # This caps how many full passes the trainer makes over the mixed dataset.
         "num_train_epochs": float(epochs),
         # A positive limit makes short smoke checks stop at an exact optimizer step.
@@ -585,6 +597,7 @@ def run_sft(cfg: DictConfig) -> Path:
             checkpoint_dir,
             world_size=world_size,
             use_bf16=use_bf16,
+            num_training_examples=len(train_dataset),
         )
         training_args = SFTConfig(**training_arguments)
         # Use the already prepared PEFT model so SFTTrainer does not wrap it again.

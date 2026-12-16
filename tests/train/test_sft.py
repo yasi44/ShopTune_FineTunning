@@ -96,16 +96,27 @@ def test_sft_arguments_enforce_effective_batch_and_completion_only_loss(
         tmp_path / "checkpoints",
         world_size=1,
         use_bf16=False,
+        num_training_examples=684,
     )
 
     assert args["gradient_accumulation_steps"] == 32
     assert args["per_device_train_batch_size"] == 1
     assert args["max_steps"] == 20
     assert args["lr_scheduler_type"] == "cosine"
-    assert args["warmup_ratio"] == pytest.approx(0.03)
+    assert args["warmup_steps"] == 1
     assert args["eval_steps"] == 5
     assert args["completion_only_loss"] is True
     assert args["packing"] is True
+
+    full_cfg = load_config(["mode=full"])
+    full_args = _build_training_arguments(
+        full_cfg,
+        tmp_path / "full-checkpoints",
+        world_size=1,
+        use_bf16=False,
+        num_training_examples=684,
+    )
+    assert full_args["warmup_steps"] == 2
 
     cfg.train.effective_batch_size = 16
     with pytest.raises(ValueError, match="effective batch size"):
@@ -114,6 +125,7 @@ def test_sft_arguments_enforce_effective_batch_and_completion_only_loss(
             tmp_path / "checkpoints",
             world_size=1,
             use_bf16=False,
+            num_training_examples=684,
         )
 
 
