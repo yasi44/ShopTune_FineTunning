@@ -3,6 +3,7 @@
 ## Dataset summary
 
 - Processed examples: **956**.
+- Task C: **0** examples, **0.0%** unanswerable.
 - Inputs are measured as serialized input-field character counts.
 - Counts and distributions below cover the processed train, validation, and test files.
 - Licenses are copied from source manifests; they are not a grant of rights for this combined dataset.

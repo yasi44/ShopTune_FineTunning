@@ -103,6 +103,46 @@ def test_split_examples_keeps_product_groups_together_and_is_deterministic() -> 
     } == expected_product_counts
 
 
+def test_split_keeps_task_c_with_same_product_group() -> None:
+    examples = [
+        example
+        for product_number in range(1, 7)
+        for example in (
+            _example(
+                f"a-{product_number}",
+                "attribute_extraction",
+                f"P-{product_number}",
+                f"Attribute details {product_number}",
+            ),
+            _example(
+                f"c-{product_number}",
+                "grounded_qa",
+                f"P-{product_number}",
+                f"Question plus fact block {product_number}",
+            ),
+        )
+    ]
+
+    splits = split_examples(
+        examples,
+        train_size=4,
+        val_size=1,
+        test_size=1,
+        seed=42,
+    )
+
+    p1_locations = [
+        split_name
+        for split_name, rows in splits.items()
+        if any(example.meta["product_id"] == "P-1" for example in rows)
+    ]
+    assert len(p1_locations) == 1
+    p1_tasks = {
+        example.task for example in splits[p1_locations[0]] if example.meta["product_id"] == "P-1"
+    }
+    assert p1_tasks == {"attribute_extraction", "grounded_qa"}
+
+
 def test_verify_frozen_test_rejects_a_modified_test_file(tmp_path: Path) -> None:
     """Detect any change to the bytes of a frozen test JSONL file.
 

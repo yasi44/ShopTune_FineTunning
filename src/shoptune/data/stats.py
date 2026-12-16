@@ -28,6 +28,7 @@ from shoptune.data.schemas import (
     RelevanceLabel,
     Task,
 )
+from shoptune.eval.metrics_qa import REFUSAL_TEXT
 from shoptune.utils.config import load_config
 from shoptune.utils.logging import get_logger
 
@@ -110,6 +111,7 @@ class DatasetStats:
     attribute_counts: dict[str, int]
     task_a_total: int
     sources: list[SourceManifest]
+    task_c_unanswerable_count: int = 0
 
     @property
     def total_examples(self) -> int:
@@ -209,6 +211,7 @@ def collect_dataset_stats(processed_dir: Path, raw_dir: Path) -> DatasetStats:
     label_counts: Counter[RelevanceCategory] = Counter({label: 0 for label in RELEVANCE_LABELS})
     attribute_counts = {attribute: 0 for attribute in ATTRIBUTE_NAMES}
     task_a_total = 0
+    task_c_unanswerable_count = 0
 
     for split in SPLITS:
         split_path = processed_dir / f"{split}.jsonl"
@@ -250,6 +253,9 @@ def collect_dataset_stats(processed_dir: Path, raw_dir: Path) -> DatasetStats:
                         f"Example {example.id!r} has an invalid Task B output"
                     ) from error
                 label_counts[label] += 1
+            elif example.task == "grounded_qa":
+                if example.output == REFUSAL_TEXT:
+                    task_c_unanswerable_count += 1
 
     return DatasetStats(
         counts_by_task_split=counts_by_task_split,
@@ -258,6 +264,7 @@ def collect_dataset_stats(processed_dir: Path, raw_dir: Path) -> DatasetStats:
         attribute_counts=attribute_counts,
         task_a_total=task_a_total,
         sources=_read_source_manifests(raw_dir),
+        task_c_unanswerable_count=task_c_unanswerable_count,
     )
 
 
@@ -411,6 +418,10 @@ def _render_data_card(stats: DatasetStats, chart_prefix: str) -> str:
     )
 
     task_b_total = sum(stats.label_counts.values())
+    task_c_total = sum(stats.counts_by_task_split["grounded_qa"].values())
+    task_c_unanswerable_ratio = (
+        stats.task_c_unanswerable_count / task_c_total if task_c_total else 0.0
+    )
     label_rows = [
         f"| {label} | {stats.label_counts[label]} | "
         f"{_percentage(stats.label_counts[label], task_b_total):.1f}% |"
@@ -468,6 +479,10 @@ def _render_data_card(stats: DatasetStats, chart_prefix: str) -> str:
             "## Dataset summary",
             "",
             f"- Processed examples: **{stats.total_examples}**.",
+            (
+                f"- Task C: **{task_c_total}** examples, "
+                f"**{task_c_unanswerable_ratio:.1%}** unanswerable."
+            ),
             "- Inputs are measured as serialized input-field character counts.",
             "- Counts and distributions below cover the processed train, validation, and test "
             "files.",

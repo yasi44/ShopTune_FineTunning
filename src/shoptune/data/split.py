@@ -421,7 +421,7 @@ def split() -> None:
     """
     config = load_config()
     split_file(
-        input_path=Path(config.data.interim_dir) / "deduped.jsonl",
+        input_path=Path(config.data.interim_dir) / "deduped_with_qa.jsonl",
         output_dir=Path(config.data.processed_dir),
         train_size=config.data.train_examples_per_task,
         val_size=config.data.val_examples_per_task,

@@ -102,10 +102,90 @@ stages:
       - data/interim/deduped.jsonl
       - data/reports/dedup_report.json
 
+  teacher_generation:
+    cmd: python -m shoptune.data.catalog --catalog-path data/interim/catalog_pii_scrubbed.jsonl --output-path data/interim/catalog_facts.jsonl && python -m shoptune.data.synthetic generate
+    deps:
+      - data/interim/catalog_pii_scrubbed.jsonl
+      - src/shoptune/data/catalog.py
+      - src/shoptune/data/synthetic.py
+      - src/shoptune/data/teacher.py
+      - src/shoptune/data/prompts/teacher_qa.md
+      - src/shoptune/utils/config.py
+      - pyproject.toml
+    params:
+      - configs/config.yaml:
+          - defaults
+      - configs/data/data.yaml:
+          - interim_dir
+          - synthetic_unanswerable_ratio
+          - synthetic_product_limit
+          - teacher_base_url
+          - teacher_model
+          - teacher_api_key_env
+          - teacher_timeout_seconds
+          - teacher_max_retries
+          - teacher_backoff_seconds
+          - teacher_cache_dir
+      - configs/mode/smoke.yaml:
+          - data
+      - configs/mode/full.yaml:
+          - data
+    outs:
+      - data/interim/catalog_facts.jsonl
+      - data/interim/qa_raw.jsonl
+
+  synthetic_filter:
+    cmd: python -m shoptune.data.synthetic filter
+    deps:
+      - data/interim/catalog_facts.jsonl
+      - data/interim/qa_raw.jsonl
+      - src/shoptune/data/synthetic.py
+      - src/shoptune/data/dedup.py
+      - src/shoptune/eval/metrics_qa.py
+      - src/shoptune/utils/config.py
+      - pyproject.toml
+    params:
+      - configs/config.yaml:
+          - defaults
+      - configs/data/data.yaml:
+          - interim_dir
+          - processed_dir
+          - near_duplicate_threshold
+          - synthetic_nli_threshold
+          - synthetic_nli_enabled
+          - synthetic_nli_model
+      - configs/mode/smoke.yaml:
+          - data
+      - configs/mode/full.yaml:
+          - data
+    outs:
+      - data/interim/qa_filtered.jsonl
+      - data/reports/synthetic_filter_report.json
+
+  build_qa:
+    cmd: python -m shoptune.data.build_qa
+    deps:
+      - data/interim/deduped.jsonl
+      - data/interim/catalog_facts.jsonl
+      - data/interim/qa_filtered.jsonl
+      - src/shoptune/data/build_qa.py
+      - src/shoptune/data/prompts.py
+      - src/shoptune/data/schemas.py
+      - src/shoptune/data/io.py
+      - src/shoptune/utils/config.py
+      - pyproject.toml
+    params:
+      - configs/config.yaml:
+          - defaults
+      - configs/data/data.yaml:
+          - interim_dir
+    outs:
+      - data/interim/deduped_with_qa.jsonl
+
   split:
     cmd: python -m shoptune.data.split
     deps:
-      - data/interim/deduped.jsonl
+      - data/interim/deduped_with_qa.jsonl
       - src/shoptune/data/split.py
       - src/shoptune/data/dedup.py
       - src/shoptune/data/schemas.py

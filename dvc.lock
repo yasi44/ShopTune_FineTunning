@@ -1,0 +1,108 @@
+schema: '2.0'
+stages:
+  download:
+    cmd: python -m shoptune.data.download
+    deps:
+    - path: pyproject.toml
+      hash: md5
+      md5: 83c95c971da1e613a93c5c9a3c8a1c73
+      size: 1840
+    - path: src/shoptune/data/download.py
+      hash: md5
+      md5: 963c74e21d48e26580bf79b2c9b9d578
+      size: 21910
+    - path: src/shoptune/utils/config.py
+      hash: md5
+      md5: 002d61687510b0009ff62eabf2e6d63a
+      size: 2102
+    params:
+      configs/config.yaml:
+        defaults:
+        - data: data
+        - model: model
+        - train: sft
+        - eval: eval
+        - serve: serve
+        - mode: smoke
+        - _self_
+      configs/data/data.yaml:
+        amazon_metadata_categories:
+        - All_Beauty
+        download_sample_size:
+        raw_dir: data/raw
+      configs/mode/full.yaml:
+        data:
+          train_examples_per_task: 15000
+          val_examples_per_task: 1000
+          test_examples_per_task: 1000
+          download_sample_size:
+          synthetic_product_limit:
+          synthetic_nli_enabled: true
+      configs/mode/smoke.yaml:
+        data:
+          train_examples_per_task: 500
+          val_examples_per_task: 100
+          test_examples_per_task: 100
+          download_sample_size: 500
+          synthetic_product_limit: 50
+          synthetic_nli_enabled: false
+    outs:
+    - path: data/raw
+      hash: md5
+      md5: 114977bb780352635b96d918495e65c5.dir
+      size: 2216153
+      nfiles: 8
+  normalize:
+    cmd: python -m shoptune.data.normalize
+    deps:
+    - path: data/raw
+      hash: md5
+      md5: 114977bb780352635b96d918495e65c5.dir
+      size: 2216153
+      nfiles: 8
+    - path: pyproject.toml
+      hash: md5
+      md5: 83c95c971da1e613a93c5c9a3c8a1c73
+      size: 1840
+    - path: src/shoptune/data/io.py
+      hash: md5
+      md5: 84707e863b37e01c8753d7c6fc5105f9
+      size: 3077
+    - path: src/shoptune/data/normalize.py
+      hash: md5
+      md5: 875b9127f3a894abc0f7157f3179a915
+      size: 22437
+    - path: src/shoptune/data/prompts.py
+      hash: md5
+      md5: f9c0185fa5be9015b9b5dd9f014a5b42
+      size: 1787
+    - path: src/shoptune/data/schemas.py
+      hash: md5
+      md5: 645bdbdad7dd01b998e7fb0588798f89
+      size: 4322
+    - path: src/shoptune/utils/config.py
+      hash: md5
+      md5: 002d61687510b0009ff62eabf2e6d63a
+      size: 2102
+    params:
+      configs/config.yaml:
+        defaults:
+        - data: data
+        - model: model
+        - train: sft
+        - eval: eval
+        - serve: serve
+        - mode: smoke
+        - _self_
+      configs/data/data.yaml:
+        interim_dir: data/interim
+        raw_dir: data/raw
+    outs:
+    - path: data/interim/catalog.jsonl
+      hash: md5
+      md5: f2e79cbe71329e9d927622ee65716256
+      size: 337681
+    - path: data/interim/normalized.jsonl
+      hash: md5
+      md5: 407d658a7d4c18030dad05ae760041eb
+      size: 1646139

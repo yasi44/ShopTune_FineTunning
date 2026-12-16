@@ -100,6 +100,12 @@ def test_generate_data_card_writes_expected_sections_and_png_charts(tmp_path: Pa
                 "train",
                 RelevanceLabel(label="exact", reason="").model_dump_json(),
             ),
+            _example(
+                "c-1",
+                "grounded_qa",
+                "train",
+                "I don't have that information for this product.",
+            ),
         ],
         "val": [
             _example(
@@ -121,6 +127,7 @@ def test_generate_data_card_writes_expected_sections_and_png_charts(tmp_path: Pa
                 "val",
                 RelevanceLabel(label="substitute", reason="").model_dump_json(),
             ),
+            _example("c-2", "grounded_qa", "val", "It is blue."),
         ],
         "test": [
             _example(
@@ -156,7 +163,10 @@ def test_generate_data_card_writes_expected_sections_and_png_charts(tmp_path: Pa
     )
     assert all(section in report_card for section in expected_sections)
     assert "CC-BY-4.0" in report_card
-    assert stats.total_examples == 6
+    assert "Task C: **2** examples" in report_card
+    assert "**50.0%** unanswerable" in report_card
+    assert stats.total_examples == 8
+    assert stats.task_c_unanswerable_count == 1
     assert "](data/reports/task_split_counts.png)" in root_card
     for filename in CHART_FILENAMES:
         chart = report_dir / filename
