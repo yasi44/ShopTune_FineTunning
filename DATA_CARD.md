@@ -40,6 +40,35 @@
 
 ![Input length histograms by task](data/reports/input_length_histograms.png)
 
+## Synthetic Task C generation and filtering
+
+Task C teacher examples are generated from catalog fact blocks using the
+configured OpenAI-compatible teacher. Responses are cached in
+`data/cache/teacher`. The filtering pipeline applies schema/length validation,
+fact-citation validation, optional NLI grounding, near-duplicate question
+removal, and frozen-test leakage checks. Its machine-readable report is
+`data/reports/synthetic_filter_report.json`.
+
+| Filter stage | Rejected | Recorded rejection rate |
+|---|---:|---:|
+| Schema and length | 0 | 0.0% |
+| Fact citations | 0 | 0.0% |
+| NLI grounding | 0 | 0.0% |
+| Near-duplicate question | 0 | 0.0% |
+| Test-split leakage | 0 | 0.0% |
+| **Input rows / output rows** | **0 / 0** | **No acceptance rate (empty input)** |
+
+These zero rejection counts do not show that generated examples passed: the
+report has no input examples. Task C remains empty in the processed dataset, and
+the synthetic-data portion of Phase 5 has not passed its done-check.
+
+## Hyperparameter sweep status
+
+The code defines a 12-combination Optuna grid and writes trial results to
+`reports/sweep/trials.csv`, with a ranked Markdown summary generated separately.
+Those generated artifacts are absent from the current workspace, so no sweep
+scores or best configuration are reported on this card yet.
+
 ## Task A attribute coverage
 
 Coverage denominator: 499 Task A examples. `extra` counts as present when its dictionary is non-empty.

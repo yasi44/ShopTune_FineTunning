@@ -4,7 +4,7 @@
 
 ShopTune is a production-style project for fine-tuning one small open-weight LLM to perform product attribute extraction, search relevance grading, and grounded e-commerce question answering.
 
-Status: Phase 3 complete
+Status: Phase 5 implementation complete; done-check pending generated-data and sweep evidence
 
 ## Project structure
 
@@ -86,3 +86,39 @@ make eval model=classical mode=smoke
 
 Few-shot evaluation uses the BGE sentence encoder; the classical baseline
 fine-tunes DeBERTa for one epoch on a small training subset in smoke mode.
+
+## Synthetic data
+
+Task C synthetic questions and answers are generated from catalog fact blocks by
+the configured OpenAI-compatible teacher (`data.teacher_base_url` and
+`data.teacher_model`). Teacher responses are cached under `data/cache/teacher`.
+The filter validates schema and length, verifies cited facts, optionally checks
+NLI grounding, removes near-duplicate questions, and rejects examples that
+overlap the frozen test set. Rejection counts and rates are written to
+`data/reports/synthetic_filter_report.json`.
+
+The current recorded filter report has **0 input rows and 0 output rows**. It
+shows 0 rejections at each stage, but those rates are vacuous because no rows
+were evaluated; synthetic Task C data has not yet been confirmed to pass the
+filters. The configured teacher endpoint must generate examples before this
+check can pass.
+
+## Sweep results
+
+The Optuna grid implementation searches 12 combinations of LoRA rank, learning
+rate, and task mix. Trial scores use validation metrics, and the report command
+can rank trials and show score plots:
+
+```bash
+python -m shoptune.train.sweep --max-trials 12 mode=smoke eval.nli_enabled=true
+python -m shoptune.eval.sweep_report
+```
+
+Run these after the synthetic filter and split stages have produced labeled Task
+C validation examples; faithfulness scoring requires NLI to be enabled.
+
+There is currently no `reports/sweep/trials.csv` or ranked summary in the
+workspace, so no measured sweep result can be reported yet. Phase 5's done-check
+requires both non-empty filtered synthetic data with meaningful rejection
+statistics and a generated ranked sweep table. Until those artifacts exist,
+the phase status remains pending validation.
