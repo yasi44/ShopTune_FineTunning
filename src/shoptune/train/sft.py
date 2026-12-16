@@ -347,7 +347,7 @@ def _create_metrics_callback(torch_module: Any) -> Any:
 
     from shoptune.train.tracking import log_step_metrics
 
-    class MLflowMetricsCallback(TrainerCallback):  # type: ignore[misc]
+    class MLflowMetricsCallback(TrainerCallback):
         """Log Transformers training events to the active MLflow run."""
 
         def __init__(self) -> None:
@@ -517,9 +517,15 @@ def run_sft(cfg: DictConfig) -> Path:
 
     try:
         import torch
+        import trl
         from datasets import Dataset
         from transformers import AutoTokenizer, EarlyStoppingCallback
-        from trl import SFTConfig, SFTTrainer
+
+        # TRL exposes these through its lazy module; mypy cannot see its dynamic exports.
+        sft_config_name = "SFTConfig"
+        sft_trainer_name = "SFTTrainer"
+        SFTConfig = getattr(trl, sft_config_name)
+        SFTTrainer = getattr(trl, sft_trainer_name)
     except ImportError as exc:
         raise ImportError(
             "SFT requires the optional training dependencies. "

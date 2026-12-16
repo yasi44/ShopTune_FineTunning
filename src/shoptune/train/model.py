@@ -127,7 +127,7 @@ def load_base_model(cfg: DictConfig) -> Any:
         # Double quantization also stores the first quantization scale itself in 4 bits.
         # bf16 is used for computations because it has the model's numeric range with
         # lower memory cost than fp32, while preserving more range than fp16.
-        bnb_config = BitsAndBytesConfig(
+        bnb_config = BitsAndBytesConfig(  # type: ignore[no-untyped-call]
             load_in_4bit=True,
             bnb_4bit_quant_type="nf4",
             bnb_4bit_use_double_quant=True,
@@ -163,7 +163,7 @@ def load_base_model(cfg: DictConfig) -> Any:
 
             # K-bit preparation casts selected layers and freezes base parameters
             # safely before LoRA adapters are inserted.
-            model = prepare_model_for_kbit_training(model)
+            model = prepare_model_for_kbit_training(model)  # type: ignore[no-untyped-call]
         except ImportError as exc:
             raise ImportError("NF4 loading requires the optional peft dependency.") from exc
 

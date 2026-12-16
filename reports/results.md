@@ -10,6 +10,14 @@ Comparison of 1 saved run(s). Cells include 95% confidence intervals when record
 
 ## Notes
 
+### Step 5.5 run status
+
+1. The smoke task mix already uses equal weights: Attribute extraction 1.0, Search relevance 1.0, Grounded QA 1.0.
+2. The current smoke split contains zero Grounded QA rows, so training skipped Task C and normalized the active mix to 0.5 / 0.5 for Tasks A/B.
+3. Smoke SFT dependencies were restored, but the training process produced no confirmed adapter before it was stopped.
+4. SFT evaluation and few-shot evaluation could not produce honest Task C metrics in this run.
+5. This is not a comparison with a previous SFT row: no completed SFT row exists in the saved report, and no metrics were fabricated.
+
 - Qwen/Qwen2.5-0.5B-Instruct (test), C faithfulness: no labeled rows for this task; the evaluation runner skips unlabeled tasks.
 - Qwen/Qwen2.5-0.5B-Instruct (test), C correct refusal: no labeled rows for this task; the evaluation runner skips unlabeled tasks.
 - Qwen/Qwen2.5-0.5B-Instruct (test), C false refusal: no labeled rows for this task; the evaluation runner skips unlabeled tasks.
