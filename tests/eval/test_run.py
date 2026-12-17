@@ -170,3 +170,13 @@ def test_sft_cli_selects_adapter_backend_and_maps_adapter_path() -> None:
         "model.backend=sft",
         'model.adapter_path="outputs/sft/run-id/adapter"',
     ]
+
+
+def test_dpo_cli_selects_dpo_backend_and_maps_adapter_path() -> None:
+    limit, overrides = _parse_cli_arguments(["model=dpo", "adapter=outputs/dpo/run-id/adapter"])
+
+    assert limit is None
+    assert overrides == [
+        "model.backend=dpo",
+        'model.adapter_path="outputs/dpo/run-id/adapter"',
+    ]

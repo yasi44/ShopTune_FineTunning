@@ -58,3 +58,28 @@ def test_latest_version_returns_none_when_registry_is_empty(
     monkeypatch.delenv("MLFLOW_REGISTRY_URI", raising=False)
 
     assert registry.get_latest_version() is None
+
+
+def test_register_adapter_supports_separate_dpo_model_name(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    database_path = (tmp_path / "dpo-registry.db").as_posix()
+    monkeypatch.setenv("MLFLOW_TRACKING_URI", f"sqlite:///{database_path}")
+    monkeypatch.delenv("MLFLOW_REGISTRY_URI", raising=False)
+    adapter_path = tmp_path / "adapter"
+    adapter_path.mkdir()
+    (adapter_path / "adapter_config.json").write_text(
+        json.dumps({"base_model_name_or_path": "test/base-model"}),
+        encoding="utf-8",
+    )
+    (adapter_path / "adapter_model.safetensors").write_bytes(b"test-weights")
+
+    registered = registry.register_adapter(
+        adapter_path,
+        {"tasks": {"grounded_qa": {"faithfulness": {"value": 0.8, "ci_95": [0.7, 0.9]}}}},
+        model_name="shoptune-dpo",
+    )
+
+    assert registered.name == "shoptune-dpo"
+    assert registered.tags["eval.tasks.grounded_qa.faithfulness"] == "0.8"

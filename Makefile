@@ -1,6 +1,6 @@
 .DEFAULT_GOAL := help
 
-.PHONY: help setup lint format test clean data mlflow-up train-sft train-dpo eval export serve load-test
+.PHONY: help setup lint format test clean data mlflow-up train-sft train-dpo eval compare export serve load-test
 
 # model: Evaluation target such as zero_shot, few_shot, or sft.
 model ?= zero_shot
@@ -16,6 +16,10 @@ train_overrides ?=
 
 # dpo_overrides: Optional Hydra overrides appended to the DPO command.
 dpo_overrides ?=
+
+# a and b: Evaluation model aliases used by paired bootstrap comparison.
+a ?= sft
+b ?= dpo
 
 # help: List every available Make target and its description.
 help:
@@ -64,10 +68,16 @@ train-dpo:
 eval:
 ifeq ($(model),sft)
 	python -m shoptune.eval.run model=sft adapter="$(adapter)" mode=$(mode)
+else ifeq ($(model),dpo)
+	python -m shoptune.eval.run model=dpo adapter="$(adapter)" mode=$(mode)
 else
 	python -m shoptune.baselines.$(model) mode=$(mode)
 endif
 	python -m shoptune.eval.report
+
+# compare: Compare two saved evaluation runs with paired bootstrap intervals.
+compare:
+	python -m shoptune.eval.compare --a $(a) --b $(b)
 
 # export: Reserved for model export and quantization in Phase 7.
 export:

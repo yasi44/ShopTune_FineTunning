@@ -79,6 +79,7 @@ def _register_in_active_run(
     mlflow: Any,
     adapter_directory: Path,
     eval_metrics: Mapping[str, Any],
+    model_name: str,
 ) -> Any:
     """Log the adapter, register its run artifact, and tag the model version."""
     from mlflow.exceptions import MlflowException
@@ -93,7 +94,7 @@ def _register_in_active_run(
     client = MlflowClient()
     tags = _evaluation_metric_tags(eval_metrics)
     try:
-        client.create_registered_model(MODEL_NAME)
+        client.create_registered_model(model_name)
     except MlflowException as exc:
         already_exists = {
             ErrorCode.Name(RESOURCE_ALREADY_EXISTS),
@@ -103,14 +104,14 @@ def _register_in_active_run(
             raise
 
     model_version = client.create_model_version(
-        name=MODEL_NAME,
+        name=model_name,
         source=f"runs:/{run.info.run_id}/adapter",
         run_id=run.info.run_id,
         tags=tags,
     )
     LOGGER.info(
         "mlflow_adapter_registered",
-        model_name=MODEL_NAME,
+        model_name=model_name,
         version=model_version.version,
         run_id=run.info.run_id,
         metric_tag_count=len(tags),
@@ -121,19 +122,23 @@ def _register_in_active_run(
 def register_adapter(
     adapter_path: str | Path,
     eval_metrics: Mapping[str, Any],
+    *,
+    model_name: str = MODEL_NAME,
 ) -> Any:
-    """Log an adapter folder and register it as ``shoptune-sft`` in MLflow."""
+    """Log an adapter folder and register it under the requested MLflow model name."""
     directory = _validate_adapter_directory(adapter_path)
     if not isinstance(eval_metrics, Mapping):
         raise ValueError("eval_metrics must be a mapping")
+    if not isinstance(model_name, str) or not model_name.strip():
+        raise ValueError("model_name must be a non-empty string")
 
     mlflow = _configure_mlflow()
     if mlflow.active_run() is not None:
-        return _register_in_active_run(mlflow, directory, eval_metrics)
+        return _register_in_active_run(mlflow, directory, eval_metrics, model_name)
 
     experiment = mlflow.set_experiment("shoptune")
     with mlflow.start_run(experiment_id=experiment.experiment_id):
-        return _register_in_active_run(mlflow, directory, eval_metrics)
+        return _register_in_active_run(mlflow, directory, eval_metrics, model_name)
 
 
 def get_latest_version() -> Any | None:

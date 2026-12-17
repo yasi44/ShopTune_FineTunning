@@ -554,10 +554,10 @@ def _system_metrics_report(
 
 def _create_model(config: DictConfig) -> TextModel:
     backend = OmegaConf.select(config, "model.backend", default="hf")
-    if backend in {"hf", "sft"}:
+    if backend in {"hf", "sft", "dpo"}:
         adapter_path = OmegaConf.select(config, "model.adapter_path", default=None)
-        if backend == "sft" and adapter_path is None:
-            raise ValueError("model=sft requires an adapter path")
+        if backend in {"sft", "dpo"} and adapter_path is None:
+            raise ValueError(f"model={backend} requires an adapter path")
         model = HFLocalModel(config)
         if model.adapter_path is not None:
             adapter_name = (
@@ -565,7 +565,8 @@ def _create_model(config: DictConfig) -> TextModel:
                 if model.adapter_path.name == "adapter"
                 else model.adapter_path.name
             )
-            config.model.name = f"{model.model_name} + LoRA ({adapter_name})"
+            variant = "DPO" if backend == "dpo" else "LoRA"
+            config.model.name = f"{model.model_name} + {variant} ({adapter_name})"
         return model
     if backend == "openai_compat":
         return OpenAICompatModel(config)
@@ -752,8 +753,8 @@ def _parse_cli_arguments(argv: Sequence[str] | None) -> tuple[int | None, list[s
 
     config_overrides: list[str] = []
     for override in overrides:
-        if override == "model=sft":
-            config_overrides.append("model.backend=sft")
+        if override in {"model=sft", "model=dpo"}:
+            config_overrides.append(f"model.backend={override.partition('=')[2]}")
         elif override.startswith("model="):
             config_overrides.append(f"model.name={override.partition('=')[2]}")
         elif override.startswith("split="):
@@ -774,13 +775,20 @@ def main(argv: Sequence[str] | None = None) -> None:
     config = load_config(overrides)
     model = _create_model(config)
     metrics = run_evaluation(config, model, limit=limit)
-    if OmegaConf.select(config, "model.backend") == "sft":
+    backend = OmegaConf.select(config, "model.backend")
+    if backend in {"sft", "dpo"}:
         from shoptune.train.registry import register_adapter
 
         adapter_path = OmegaConf.select(config, "model.adapter_path")
         if not isinstance(adapter_path, str) or not adapter_path:
             raise ValueError("model=sft requires a non-empty adapter path")
-        register_adapter(adapter_path, metrics)
+        model_registry_name = "shoptune-dpo" if backend == "dpo" else "shoptune-sft"
+        register_adapter(adapter_path, metrics, model_name=model_registry_name)
+
+    from shoptune.eval.report import generate_report
+
+    report_path = generate_report()
+    get_logger(__name__).info("evaluation_comparison_report_updated", path=str(report_path))
 
 
 if __name__ == "__main__":
