@@ -10,6 +10,9 @@ batch_size: 8
 # bootstrap_samples: Number of resamples used for evaluation confidence intervals.
 bootstrap_samples: 1000
 
+# regression_threshold: Maximum allowed absolute Task A/B score drop (0.02 = 2 percentage points).
+regression_threshold: 0.02
+
 # nli_enabled: Load the optional NLI model for faithfulness scores when Task C has labels.
 nli_enabled: false
 

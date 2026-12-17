@@ -1,6 +1,6 @@
 .DEFAULT_GOAL := help
 
-.PHONY: help setup lint format test clean data mlflow-up train-sft train-dpo eval compare export serve load-test
+.PHONY: help setup lint format test clean data mlflow-up train-sft train-dpo eval compare regression-check export serve load-test
 
 # model: Evaluation target such as zero_shot, few_shot, or sft.
 model ?= zero_shot
@@ -78,6 +78,10 @@ endif
 # compare: Compare two saved evaluation runs with paired bootstrap intervals.
 compare:
 	python -m shoptune.eval.compare --a $(a) --b $(b)
+
+# regression-check: Fail on a DPO regression beyond the configured Task A/B threshold.
+regression-check:
+	python -m shoptune.eval.compare --regression-check --a sft --b dpo
 
 # export: Reserved for model export and quantization in Phase 7.
 export:

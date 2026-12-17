@@ -13,8 +13,17 @@ from shoptune.data.schemas import RelevanceLabel
 from shoptune.eval.metrics_extraction import compute_extraction_metrics
 from shoptune.eval.parsing import parse_relevance_label
 from shoptune.eval.stats import bootstrap_ci
+from shoptune.utils.config import load_config
 
 REFUSAL_TEXT = "I don't have that information for this product."
+REGRESSION_METRICS: dict[str, str] = {
+    "A JSON validity": "higher",
+    "A schema validity": "higher",
+    "A exact match": "higher",
+    "A hallucinated values": "lower",
+    "B schema validity": "higher",
+    "B accuracy (incl. invalid)": "higher",
+}
 
 
 def _number(value: Any) -> float | None:
@@ -160,6 +169,34 @@ def compare_prediction_rows(
     return results
 
 
+def regression_violations(
+    results: Sequence[Mapping[str, Any]],
+    *,
+    threshold: float,
+) -> tuple[list[str], list[str]]:
+    """Find Task A/B regressions beyond the configured absolute point limit."""
+    if not math.isfinite(threshold) or not 0.0 <= threshold <= 1.0:
+        raise ValueError("regression threshold must be a finite fraction between 0 and 1")
+    by_metric = {str(result.get("metric")): result for result in results}
+    missing = [name for name in REGRESSION_METRICS if name not in by_metric]
+    violations: list[str] = []
+    for name, direction in REGRESSION_METRICS.items():
+        result = by_metric.get(name)
+        if result is None:
+            continue
+        delta = _number(result.get("delta_b_minus_a"))
+        if delta is None:
+            missing.append(name)
+            continue
+        regressed = delta > threshold if direction == "lower" else delta < -threshold
+        if regressed:
+            violations.append(
+                f"{name}: DPO changed by {delta * 100:+.2f} points versus SFT "
+                f"(allowed drop is {threshold * 100:.2f} points)"
+            )
+    return violations, missing
+
+
 def _latest_run(alias: str, runs_dir: Path) -> tuple[dict[str, Any], Path]:
     if alias not in {"sft", "dpo"}:
         raise ValueError("Model aliases must be 'sft' or 'dpo'")
@@ -206,6 +243,11 @@ def main(argv: Sequence[str] | None = None) -> None:
     parser.add_argument("--runs-dir", default="reports/runs")
     parser.add_argument("--bootstrap-samples", type=int, default=2000)
     parser.add_argument("--seed", type=int, default=42)
+    parser.add_argument(
+        "--regression-check",
+        action="store_true",
+        help="Fail if DPO regresses beyond eval.regression_threshold on a Task A/B main metric.",
+    )
     args = parser.parse_args(argv)
 
     metrics_a, path_a = _latest_run(args.a, Path(args.runs_dir))
@@ -240,6 +282,24 @@ def main(argv: Sequence[str] | None = None) -> None:
         print(_display_delta(result))
     if not results:
         print("No common per-example metrics were available.")
+    if args.regression_check:
+        regression_threshold = float(load_config().eval.regression_threshold)
+        violations, missing = regression_violations(results, threshold=regression_threshold)
+        if missing:
+            print(
+                "REGRESSION CHECK FAILED: could not assess required main metric(s): "
+                + ", ".join(missing)
+            )
+            raise SystemExit(1)
+        if violations:
+            print("REGRESSION CHECK FAILED:")
+            for violation in violations:
+                print(f"- {violation}")
+            raise SystemExit(1)
+        print(
+            "REGRESSION CHECK PASSED: no Task A/B main metric regressed by more than "
+            f"{regression_threshold * 100:.2f} points."
+        )
 
 
 if __name__ == "__main__":
