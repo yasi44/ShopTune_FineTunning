@@ -14,9 +14,12 @@ mode ?= smoke
 # train_overrides: Optional Hydra overrides appended to the SFT command.
 train_overrides ?=
 
+# dpo_overrides: Optional Hydra overrides appended to the DPO command.
+dpo_overrides ?=
+
 # help: List every available Make target and its description.
 help:
-	@python -c "print('Usage: make <target>\n\nTargets:\n  help         List all targets\n  setup        Install the project with development dependencies\n  lint         Run Ruff, Black checks, and mypy\n  format       Format Python code with Ruff and Black\n  test         Run the pytest test suite\n  clean        Remove caches and generated Python/build files\n  data         Reproduce the configured data pipeline with DVC\n  mlflow-up    Start the local MLflow tracking server\n  	train-sft    Run supervised fine-tuning (mode=smoke or full)\n  train-dpo    Not implemented yet (Phase 6)\n  		eval         Run a baseline or SFT adapter evaluation and refresh reports\n  export       Not implemented yet (Phase 7)\n  serve        Not implemented yet (Phase 7)\n  load-test    Not implemented yet (Phase 8)')"
+	@python -c "print('Usage: make <target>\n\nTargets:\n  help         List all targets\n  setup        Install the project with development dependencies\n  lint         Run Ruff, Black checks, and mypy\n  format       Format Python code with Ruff and Black\n  test         Run the pytest test suite\n  clean        Remove caches and generated Python/build files\n  data         Reproduce the configured data pipeline with DVC\n  mlflow-up    Start the local MLflow tracking server\n  	train-sft    Run supervised fine-tuning (mode=smoke or full)\n  train-dpo    Train DPO from the configured SFT adapter\n  		eval         Run a baseline or SFT adapter evaluation and refresh reports\n  export       Not implemented yet (Phase 7)\n  serve        Not implemented yet (Phase 7)\n  load-test    Not implemented yet (Phase 8)')"
 
 # setup: Install the package in editable mode with development dependencies.
 setup:
@@ -53,9 +56,9 @@ mlflow-up:
 train-sft:
 	python -m shoptune.train.sft mode=$(mode) $(train_overrides)
 
-# train-dpo: Reserved for DPO implementation in Phase 6.
+# train-dpo: Run DPO fine-tuning from the configured SFT adapter.
 train-dpo:
-	@python -c "print('Not implemented yet (Phase 6)')"
+	python -m shoptune.train.dpo mode=$(mode) $(dpo_overrides)
 
 # eval: Run a baseline and refresh reports/results.md plus task comparison charts.
 eval:
