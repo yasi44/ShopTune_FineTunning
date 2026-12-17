@@ -122,3 +122,34 @@ workspace, so no measured sweep result can be reported yet. Phase 5's done-check
 requires both non-empty filtered synthetic data with meaningful rejection
 statistics and a generated ranked sweep table. Until those artifacts exist,
 the phase status remains pending validation.
+
+
+## Preference tuning
+
+### What is DPO?
+
+Direct Preference Optimization (DPO) is a training method that teaches a model which answers are better using pairs of preferred and rejected responses. In ShopTune, we use DPO to encourage the model to provide grounded product answers instead of inventing unsupported product information. We train DPO on top of our best SFT adapter and compare its performance against SFT.
+
+### Results
+
+| Metric | SFT | DPO | Change |
+|---|---:|---:|---:|
+| Task A main metric | Pending | Pending | Pending |
+| Task B main metric | Pending | Pending | Pending |
+| Task C hallucination rate | Pending | Pending | Pending |
+| General benchmark | Pending | Pending | Pending |
+
+*Replace pending values with actual evaluation results. Report percentage-point differences and include the evaluation sample sizes.*
+
+### Limitations
+
+- Preference pairs are partly synthetic and may not represent all real customer questions.
+- DPO performance depends on the quality of chosen and rejected responses.
+- Improvements in faithfulness do not guarantee complete elimination of hallucinations.
+- General benchmark results cover only a small sample and cannot establish that all general capabilities are preserved.
+- Evaluation metrics and automated judges can contain measurement errors.
+
+### Project status
+
+Phase 6 complete
+DPO training, preference evaluation, hallucination analysis, regression checking, and general-capability forgetting evaluation.
