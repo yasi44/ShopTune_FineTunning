@@ -4,7 +4,11 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import re
+import shutil
+import subprocess
+import time
 from pathlib import Path
 from typing import Annotated, Any
 
@@ -15,6 +19,9 @@ from shoptune.utils.config import load_config
 from shoptune.utils.run_info import get_git_commit
 
 OUTPUT_DIRECTORY = Path("outputs/export/merged")
+AWQ_OUTPUT_DIRECTORY = Path("outputs/export/awq")
+GGUF_OUTPUT_DIRECTORY = Path("outputs/export/gguf")
+CALIBRATION_SAMPLES = 128
 app = typer.Typer(no_args_is_help=True)
 
 
@@ -183,6 +190,248 @@ def merge_adapter(
     return destination.resolve()
 
 
+def _directory_size_bytes(directory: Path) -> int:
+    """Sum output file sizes, including sharded model files."""
+    return sum(path.stat().st_size for path in directory.rglob("*") if path.is_file())
+
+
+def _write_quantization_metadata(
+    *,
+    merged_directory: Path,
+    output_directory: Path,
+    method: str,
+    export_time_seconds: float,
+    tool: str,
+) -> Path:
+    """Copy merge provenance and record the quantized artifact's size and duration."""
+    metadata_path = merged_directory / "metadata.json"
+    if not metadata_path.is_file():
+        raise FileNotFoundError(
+            f"Merged model metadata is missing at {metadata_path}; run `make export` first."
+        )
+    metadata = json.loads(metadata_path.read_text(encoding="utf-8"))
+    metadata.update(
+        {
+            "quantization": method,
+            "quantization_tool": tool,
+            "export_time_seconds": round(export_time_seconds, 3),
+            "file_size_bytes": _directory_size_bytes(output_directory),
+        }
+    )
+    result_path = output_directory / "metadata.json"
+    result_path.write_text(
+        json.dumps(metadata, ensure_ascii=False, indent=2, sort_keys=True) + "\n",
+        encoding="utf-8",
+    )
+    return result_path
+
+
+def _calibration_texts(train_path: Path, sample_count: int, seed: int) -> list[str]:
+    """Select a seeded, train-only calibration subset from the processed JSONL split."""
+    import random
+
+    if not train_path.is_file():
+        raise FileNotFoundError(
+            f"Training calibration data not found: {train_path}; run the data pipeline first."
+        )
+    rows: list[dict[str, Any]] = []
+    with train_path.open("r", encoding="utf-8") as source:
+        for line_number, line in enumerate(source, start=1):
+            try:
+                row = json.loads(line)
+            except json.JSONDecodeError as exc:
+                raise ValueError(f"Invalid JSON in {train_path}:{line_number}") from exc
+            if row.get("split") != "train":
+                continue
+            fields = (row.get("system"), row.get("input"), row.get("output"))
+            if all(isinstance(field, str) and field.strip() for field in fields):
+                rows.append({"text": "\n".join(fields)})
+    if not rows:
+        raise ValueError(f"No usable train-split rows found in {train_path}")
+    sampler = random.Random(seed)
+    return [row["text"] for row in sampler.sample(rows, min(sample_count, len(rows)))]
+
+
+def quantize_awq(
+    *,
+    merged_directory: str | Path = OUTPUT_DIRECTORY,
+    output_directory: str | Path = AWQ_OUTPUT_DIRECTORY,
+    train_path: str | Path = "data/processed/train.jsonl",
+    sample_count: int = CALIBRATION_SAMPLES,
+    seed: int = 42,
+) -> Path:
+    """Apply calibrated W4A16 AWQ to the merged model using an available CUDA GPU."""
+    import torch
+
+    if not torch.cuda.is_available():
+        raise RuntimeError(
+            "AWQ export requires an available NVIDIA CUDA GPU. Run this command on a CUDA host."
+        )
+    merged = Path(merged_directory)
+    if not merged.is_dir():
+        raise FileNotFoundError(
+            f"Merged model directory not found: {merged}; run `make export` first."
+        )
+    if sample_count < 1:
+        raise ValueError("Calibration sample count must be at least 1")
+    texts = _calibration_texts(Path(train_path), sample_count, seed)
+    destination = Path(output_directory)
+
+    try:
+        from datasets import Dataset
+        from llmcompressor import oneshot  # type: ignore[import-not-found]
+        from llmcompressor.modifiers.awq import AWQModifier  # type: ignore[import-not-found]
+        from llmcompressor.modifiers.quantization import (  # type: ignore[import-not-found]
+            QuantizationModifier,
+        )
+        from transformers import AutoModelForCausalLM, AutoTokenizer
+    except ImportError as exc:
+        raise ImportError(
+            "AWQ export requires llmcompressor==0.15.0 and the train dependencies. "
+            'Install with `python -m pip install -e ".[export-awq]"`.'
+        ) from exc
+
+    started = time.perf_counter()
+    try:
+        tokenizer = AutoTokenizer.from_pretrained(merged)
+        model = AutoModelForCausalLM.from_pretrained(
+            merged,
+            torch_dtype=torch.bfloat16,
+            device_map="auto",
+        )
+        calibration_dataset = Dataset.from_dict({"text": texts})
+        recipe = [
+            AWQModifier(),
+            QuantizationModifier(
+                targets=["Linear"],
+                scheme="W4A16_ASYM",
+                ignore=["lm_head"],
+            ),
+        ]
+        oneshot(
+            model=model,
+            dataset=calibration_dataset,
+            recipe=recipe,
+            num_calibration_samples=len(texts),
+            max_seq_length=512,
+            text_column="text",
+        )
+        destination.mkdir(parents=True, exist_ok=True)
+        model.save_pretrained(destination, save_compressed=True)
+        tokenizer.save_pretrained(destination)
+    except Exception as exc:
+        raise RuntimeError(f"AWQ export failed: {exc}") from None
+
+    _write_quantization_metadata(
+        merged_directory=merged,
+        output_directory=destination,
+        method="AWQ W4A16 asymmetric",
+        export_time_seconds=time.perf_counter() - started,
+        tool="llmcompressor==0.15.0",
+    )
+    return destination.resolve()
+
+
+def _llama_cpp_tools(llama_cpp_dir: str | Path | None) -> tuple[Path, Path, str]:
+    """Find the llama.cpp HF converter and quantizer from a checkout or PATH."""
+    candidate = Path(llama_cpp_dir or os.environ.get("LLAMA_CPP_DIR", "")).expanduser()
+    if str(candidate) not in {"", "."}:
+        converter = candidate / "convert_hf_to_gguf.py"
+        if os.name == "nt":
+            binary_names: tuple[str, ...] = (
+                "llama-quantize.exe",
+                "quantize.exe",
+                "llama-quantize",
+                "quantize",
+            )
+        else:
+            binary_names = ("llama-quantize", "quantize")
+        quantizer = next(
+            (
+                candidate / "build" / "bin" / name
+                for name in binary_names
+                if (candidate / "build" / "bin" / name).is_file()
+            ),
+            None,
+        )
+        if converter.is_file() and quantizer is not None:
+            commit = "unknown"
+            try:
+                result = subprocess.run(
+                    ["git", "-C", str(candidate), "describe", "--tags", "--always"],
+                    check=True,
+                    capture_output=True,
+                    text=True,
+                    timeout=10,
+                )
+                commit = result.stdout.strip()
+            except (OSError, subprocess.SubprocessError):
+                pass
+            return converter, quantizer, f"llama.cpp@{commit}"
+
+    converter_in_path = shutil.which("convert_hf_to_gguf.py")
+    quantizer_in_path = shutil.which("llama-quantize") or shutil.which("quantize")
+    if converter_in_path and quantizer_in_path:
+        return Path(converter_in_path), Path(quantizer_in_path), "llama.cpp (PATH version unknown)"
+    raise FileNotFoundError(
+        "GGUF export requires llama.cpp. Set LLAMA_CPP_DIR to a built llama.cpp checkout "
+        "containing convert_hf_to_gguf.py and build/bin/llama-quantize."
+    )
+
+
+def quantize_gguf(
+    *,
+    merged_directory: str | Path = OUTPUT_DIRECTORY,
+    output_directory: str | Path = GGUF_OUTPUT_DIRECTORY,
+    llama_cpp_dir: str | Path | None = None,
+    threads: int | None = None,
+) -> Path:
+    """Convert the merged model to GGUF and quantize it to Q4_K_M on CPU."""
+    merged = Path(merged_directory).resolve()
+    if not merged.is_dir():
+        raise FileNotFoundError(
+            f"Merged model directory not found: {merged}; run `make export` first."
+        )
+    converter, quantizer, tool_version = _llama_cpp_tools(llama_cpp_dir)
+    destination = Path(output_directory).resolve()
+    destination.mkdir(parents=True, exist_ok=True)
+    intermediate = destination / "model-bf16.gguf"
+    result = destination / "model-Q4_K_M.gguf"
+    thread_count = max(1, threads or (os.cpu_count() or 1))
+    started = time.perf_counter()
+    commands = (
+        [
+            os.environ.get("PYTHON", "python"),
+            str(converter),
+            str(merged),
+            "--outfile",
+            str(intermediate),
+            "--outtype",
+            "bf16",
+        ],
+        [str(quantizer), str(intermediate), str(result), "Q4_K_M", str(thread_count)],
+    )
+    try:
+        for command in commands:
+            subprocess.run(command, check=True, capture_output=True, text=True)
+        intermediate.unlink(missing_ok=True)
+    except FileNotFoundError as exc:
+        raise RuntimeError(f"GGUF export tool could not be started: {exc}") from None
+    except subprocess.CalledProcessError as exc:
+        details = (exc.stderr or exc.stdout or str(exc)).strip().splitlines()
+        message = details[-1] if details else "unknown tool error"
+        raise RuntimeError(f"GGUF export failed: {message}") from None
+
+    _write_quantization_metadata(
+        merged_directory=merged,
+        output_directory=destination,
+        method="GGUF Q4_K_M",
+        export_time_seconds=time.perf_counter() - started,
+        tool=tool_version,
+    )
+    return result
+
+
 @app.command()
 def merge(
     adapter: Annotated[
@@ -201,6 +450,78 @@ def merge(
     config = load_config([f"mode={mode}"])
     output_path = merge_adapter(adapter, config=config)
     print(f"Merged model saved to: {output_path}")
+
+
+@app.command()
+def awq(
+    merged_directory: Annotated[
+        Path,
+        typer.Option("--merged", help="Merged Transformers model directory."),
+    ] = OUTPUT_DIRECTORY,
+    output_directory: Annotated[
+        Path,
+        typer.Option("--output", help="Destination directory for the AWQ model."),
+    ] = AWQ_OUTPUT_DIRECTORY,
+    train_path: Annotated[
+        Path,
+        typer.Option("--train", help="Train-only calibration JSONL path."),
+    ] = Path("data/processed/train.jsonl"),
+    sample_count: Annotated[
+        int,
+        typer.Option(
+            "--calibration-samples", min=1, help="Maximum train rows used for calibration."
+        ),
+    ] = CALIBRATION_SAMPLES,
+    seed: Annotated[int, typer.Option("--seed", help="Seed for calibration row sampling.")] = 42,
+) -> None:
+    """Quantize the merged model to calibrated 4-bit AWQ weights."""
+    try:
+        output_path = quantize_awq(
+            merged_directory=merged_directory,
+            output_directory=output_directory,
+            train_path=train_path,
+            sample_count=sample_count,
+            seed=seed,
+        )
+    except (FileNotFoundError, ImportError, RuntimeError, ValueError) as exc:
+        typer.echo(f"Error: {exc}", err=True)
+        raise typer.Exit(code=1) from None
+    typer.echo(f"AWQ model saved to: {output_path}")
+
+
+@app.command()
+def gguf(
+    merged_directory: Annotated[
+        Path,
+        typer.Option("--merged", help="Merged Transformers model directory."),
+    ] = OUTPUT_DIRECTORY,
+    output_directory: Annotated[
+        Path,
+        typer.Option("--output", help="Destination directory for the Q4_K_M GGUF model."),
+    ] = GGUF_OUTPUT_DIRECTORY,
+    llama_cpp_dir: Annotated[
+        Path | None,
+        typer.Option(
+            "--llama-cpp-dir", help="Built llama.cpp checkout; defaults to LLAMA_CPP_DIR."
+        ),
+    ] = None,
+    threads: Annotated[
+        int | None,
+        typer.Option("--threads", min=1, help="CPU threads for llama-quantize."),
+    ] = None,
+) -> None:
+    """Convert the merged model and quantize it to GGUF Q4_K_M."""
+    try:
+        output_path = quantize_gguf(
+            merged_directory=merged_directory,
+            output_directory=output_directory,
+            llama_cpp_dir=llama_cpp_dir,
+            threads=threads,
+        )
+    except (FileNotFoundError, RuntimeError, ValueError) as exc:
+        typer.echo(f"Error: {exc}", err=True)
+        raise typer.Exit(code=1) from None
+    typer.echo(f"GGUF model saved to: {output_path}")
 
 
 if __name__ == "__main__":

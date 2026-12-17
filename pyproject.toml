@@ -29,6 +29,7 @@ eval-api = ["openai"]
 eval-nli = ["sentence-transformers"]
 eval-classical = ["torch", "transformers", "sentencepiece", "spacy"]
 bench = ["lm-eval[hf]"]
+export-awq = ["llmcompressor==0.15.0"]
 train = [
     "torch",
     "transformers",
