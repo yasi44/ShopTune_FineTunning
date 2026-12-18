@@ -622,6 +622,11 @@ def main(argv: Sequence[str] | None = None) -> None:
     parser.add_argument("--mode", choices=("smoke", "full"), default="smoke")
     parser.add_argument("--sft-adapter", help="Override train.dpo.sft_adapter_path.")
     parser.add_argument("--seed", type=int, help="Override train.dpo.seed.")
+    parser.add_argument(
+        "--enable-nli",
+        action="store_true",
+        help="Use the Phase 3 NLI scorer to identify ungrounded on-policy answers.",
+    )
     args = parser.parse_args(argv)
     overrides = [f"mode={args.mode}", "train=dpo"]
     config = load_config(overrides)
@@ -629,6 +634,8 @@ def main(argv: Sequence[str] | None = None) -> None:
         config.train.dpo.sft_adapter_path = args.sft_adapter
     if args.seed is not None:
         config.train.dpo.seed = args.seed
+    if args.enable_nli:
+        config.train.dpo.nli_enabled = True
     stats = build_dpo_datasets_from_config(config)
     print(
         "DPO preference data saved: "

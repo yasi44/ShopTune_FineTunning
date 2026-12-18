@@ -27,6 +27,7 @@ pii = ["presidio-analyzer"]
 eval-hf = ["torch", "transformers", "peft", "mlflow"]
 eval-api = ["openai"]
 eval-nli = ["sentence-transformers"]
+retrieval = ["sentence-transformers", "psycopg[binary]>=3.1", "pgvector>=0.3"]
 eval-classical = ["torch", "transformers", "sentencepiece", "spacy"]
 bench = ["lm-eval[hf]"]
 export-awq = ["llmcompressor==0.15.0"]
@@ -48,6 +49,7 @@ dev = [
     "mypy",
     "pre-commit",
     "dvc",
+    "testcontainers>=4.0",
 ]
 
 [tool.setuptools.packages.find]

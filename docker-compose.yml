@@ -1,4 +1,23 @@
 services:
+  # pgvector supplies the extension and persists catalog data between restarts.
+  postgres:
+    image: pgvector/pgvector:pg16
+    environment:
+      # Supply the database password through the ignored local .env file.
+      POSTGRES_DB: ${POSTGRES_DB:-shoptune}
+      POSTGRES_USER: ${POSTGRES_USER:-shoptune}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    ports:
+      - "5432:5432"
+    volumes:
+      # Initialization runs only when PostgreSQL creates a fresh data directory.
+      - ./docker/postgres/init.sql:/docker-entrypoint-initdb.d/001-init.sql:ro
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-shoptune} -d ${POSTGRES_DB:-shoptune}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
   mlflow:
     image: ghcr.io/mlflow/mlflow:latest
     command:
@@ -19,3 +38,4 @@ services:
 
 volumes:
   mlflow-data:
+  postgres-data:

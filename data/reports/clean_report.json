@@ -1,0 +1,11 @@
+{
+  "input_rows": 1000,
+  "kept_rows": 1000,
+  "dropped_rows": 0,
+  "dropped_by_reason": {
+    "empty": 0,
+    "too_long": 0,
+    "invalid_task_output": 0,
+    "hallucinated_value": 0
+  }
+}

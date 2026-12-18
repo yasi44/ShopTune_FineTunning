@@ -14,10 +14,11 @@ from shoptune.eval.models import HFLocalModel, OpenAICompatModel, TextModel
 from shoptune.eval.run import run_evaluation
 from shoptune.utils.config import load_config
 
-DEFAULT_MERGED = Path("outputs/export/merged")
-DEFAULT_AWQ = Path("outputs/export/awq")
-DEFAULT_GGUF = Path("outputs/export/gguf/model-Q4_K_M.gguf")
-DEFAULT_REPORT = Path("reports/quantization.md")
+PROJECT_ROOT = Path(__file__).resolve().parents[3]
+DEFAULT_MERGED = PROJECT_ROOT / "outputs/export/merged"
+DEFAULT_AWQ = PROJECT_ROOT / "outputs/export/awq"
+DEFAULT_GGUF = PROJECT_ROOT / "outputs/export/gguf/model-Q4_K_M.gguf"
+DEFAULT_REPORT = PROJECT_ROOT / "reports/quantization.md"
 SMOKE_LIMIT = 20
 
 # Metric paths are relative to the evaluation runner's `tasks` object.
@@ -208,7 +209,7 @@ def evaluate_variants(
     gguf_api_base: str,
     gguf_model_name: str = "gguf",
     limit: int | None = None,
-    reports_dir: str | Path = "reports/runs/quantization",
+    reports_dir: str | Path = PROJECT_ROOT / "reports/runs/quantization",
     report_path: str | Path = DEFAULT_REPORT,
     runner: Callable[..., dict[str, Any]] = run_evaluation,
     model_factory: Callable[[DictConfig], TextModel] | None = None,
@@ -223,7 +224,13 @@ def evaluate_variants(
     }
     for variant, path in paths.items():
         if not path.exists():
-            raise FileNotFoundError(f"{variant} export not found: {path}")
+            command = (
+                "Run `python -m shoptune.serve.export gguf` first, or pass its actual output "
+                "file with `--gguf PATH`."
+                if variant == "gguf-q4_k_m"
+                else f"Create this variant with the export workflow before evaluating it: {path}"
+            )
+            raise FileNotFoundError(f"{variant} export not found: {path}. {command}")
     if not isinstance(gguf_api_base, str) or not gguf_api_base.strip():
         raise ValueError("A llama.cpp OpenAI-compatible server URL is required for GGUF evaluation")
 
@@ -232,6 +239,11 @@ def evaluate_variants(
         variant_config = OmegaConf.create(OmegaConf.to_container(config, resolve=True))
         if not isinstance(variant_config, DictConfig):
             raise TypeError("Resolved evaluation config must be a mapping")
+        processed_dir_value = OmegaConf.select(variant_config, "data.processed_dir")
+        if isinstance(processed_dir_value, str):
+            processed_dir = Path(processed_dir_value).expanduser()
+            if not processed_dir.is_absolute():
+                variant_config.data.processed_dir = str((PROJECT_ROOT / processed_dir).resolve())
         variant_config.eval.split = "test"
         if variant == "gguf-q4_k_m":
             variant_config.model.backend = "openai_compat"

@@ -18,9 +18,12 @@ from omegaconf import DictConfig, OmegaConf
 from shoptune.utils.config import load_config
 from shoptune.utils.run_info import get_git_commit
 
-OUTPUT_DIRECTORY = Path("outputs/export/merged")
-AWQ_OUTPUT_DIRECTORY = Path("outputs/export/awq")
-GGUF_OUTPUT_DIRECTORY = Path("outputs/export/gguf")
+PROJECT_ROOT = Path(__file__).resolve().parents[3]
+OUTPUT_DIRECTORY = PROJECT_ROOT / "outputs/export/merged"
+AWQ_OUTPUT_DIRECTORY = PROJECT_ROOT / "outputs/export/awq"
+GGUF_OUTPUT_DIRECTORY = PROJECT_ROOT / "outputs/export/gguf"
+# Default calibration examples are read only from the training split.
+DEFAULT_TRAIN_DATA_PATH = PROJECT_ROOT.joinpath("data", "processed", "train.jsonl")
 CALIBRATION_SAMPLES = 128
 app = typer.Typer(no_args_is_help=True)
 
@@ -72,6 +75,10 @@ def _download_registry_adapter(adapter_reference: str) -> tuple[Path, str]:
 def resolve_adapter_reference(adapter_reference: str) -> tuple[Path, str]:
     """Resolve a local path first, otherwise download a named MLflow model version."""
     path = Path(adapter_reference).expanduser()
+    if not path.is_absolute() and not path.is_dir():
+        project_path = PROJECT_ROOT / path
+        if project_path.is_dir():
+            path = project_path
     if path.is_dir():
         return _validate_adapter_directory(path), str(path.resolve())
     return _download_registry_adapter(adapter_reference)
@@ -176,7 +183,9 @@ def merge_adapter(
     )
     merged_model = merge_adapter_model(base_model, adapter_path)
 
-    destination = Path(output_directory)
+    destination = Path(output_directory).expanduser()
+    if not destination.is_absolute():
+        destination = PROJECT_ROOT / destination
     destination.mkdir(parents=True, exist_ok=True)
     merged_model.save_pretrained(destination, safe_serialization=True)
     tokenizer.save_pretrained(destination)
@@ -184,7 +193,7 @@ def merge_adapter(
         base_model=base_model_name,
         adapter_reference=resolved_reference,
         config_hash=_configuration_hash(config, resolved_reference),
-        git_hash=get_git_commit(Path(__file__).resolve().parents[3]),
+        git_hash=get_git_commit(PROJECT_ROOT),
         output_directory=destination,
     )
     return destination.resolve()
@@ -335,6 +344,11 @@ def quantize_awq(
 def _llama_cpp_tools(llama_cpp_dir: str | Path | None) -> tuple[Path, Path, str]:
     """Find the llama.cpp HF converter and quantizer from a checkout or PATH."""
     candidate = Path(llama_cpp_dir or os.environ.get("LLAMA_CPP_DIR", "")).expanduser()
+    if candidate.is_file() and candidate.name.lower().startswith("llama-server"):
+        raise FileNotFoundError(
+            "--llama-cpp-dir expects the llama.cpp source/build directory, not llama-server.exe. "
+            "The export also needs convert_hf_to_gguf.py and llama-quantize."
+        )
     if str(candidate) not in {"", "."}:
         converter = candidate / "convert_hf_to_gguf.py"
         if os.name == "nt":
@@ -390,7 +404,10 @@ def quantize_gguf(
     merged = Path(merged_directory).resolve()
     if not merged.is_dir():
         raise FileNotFoundError(
-            f"Merged model directory not found: {merged}; run `make export` first."
+            f"Merged model directory not found: {merged}. First merge a registered adapter or "
+            "local adapter directory with `make export export_adapter=<name-or-path>` (or "
+            "`python -m shoptune.serve.export merge --adapter <name-or-path>`), then "
+            "rerun GGUF export."
         )
     converter, quantizer, tool_version = _llama_cpp_tools(llama_cpp_dir)
     destination = Path(output_directory).resolve()
@@ -445,10 +462,14 @@ def merge(
         str,
         typer.Option("--mode", help="Hydra resource mode included in the export metadata hash."),
     ] = "smoke",
+    output_directory: Annotated[
+        Path,
+        typer.Option("--output", help="Destination directory for the merged model."),
+    ] = OUTPUT_DIRECTORY,
 ) -> None:
     """Merge one LoRA adapter into bf16 base weights and save the serving model."""
     config = load_config([f"mode={mode}"])
-    output_path = merge_adapter(adapter, config=config)
+    output_path = merge_adapter(adapter, config=config, output_directory=output_directory)
     print(f"Merged model saved to: {output_path}")
 
 
@@ -465,7 +486,7 @@ def awq(
     train_path: Annotated[
         Path,
         typer.Option("--train", help="Train-only calibration JSONL path."),
-    ] = Path("data/processed/train.jsonl"),
+    ] = DEFAULT_TRAIN_DATA_PATH,
     sample_count: Annotated[
         int,
         typer.Option(

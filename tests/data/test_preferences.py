@@ -3,7 +3,9 @@
 import random
 
 import pytest
+from omegaconf import OmegaConf
 
+from shoptune.data import preferences
 from shoptune.data.preferences import (
     PERTURBATION_TYPES,
     generate_on_policy_preference_pairs,
@@ -13,6 +15,24 @@ from shoptune.data.preferences import (
 )
 from shoptune.data.schemas import Example
 from shoptune.eval.metrics_qa import REFUSAL_TEXT
+
+
+def test_preferences_cli_can_enable_nli_for_smoke(monkeypatch: pytest.MonkeyPatch) -> None:
+    config = OmegaConf.create({"train": {"dpo": {"nli_enabled": False}}})
+    monkeypatch.setattr(preferences, "load_config", lambda _overrides: config)
+    monkeypatch.setattr(
+        preferences,
+        "build_dpo_datasets_from_config",
+        lambda received: {
+            "dpo_train_pairs": 1,
+            "dpo_val_pairs": 1,
+            "real_hallucination_rate": 0.5,
+        },
+    )
+
+    preferences.main(["--mode", "smoke", "--enable-nli"])
+
+    assert config.train.dpo.nli_enabled is True
 
 
 def qa_example(
@@ -146,7 +166,7 @@ def test_product_split_keeps_products_together_and_rejects_test_leakage() -> Non
         qa_example(
             split="test",
             example_id="test",
-        )
+        ).model_copy(update={"meta": {"product_id": "P-test"}})
     ]
 
     train_pairs, val_pairs = split_preference_pairs_by_product(
@@ -159,12 +179,12 @@ def test_product_split_keeps_products_together_and_rejects_test_leakage() -> Non
     train_products = {pair["meta"]["product_id"] for pair in train_pairs}
     val_products = {pair["meta"]["product_id"] for pair in val_pairs}
     assert train_products.isdisjoint(val_products)
-    assert "P-1" not in train_products | val_products
+    assert "p-test" not in train_products | val_products
     assert val_pairs
 
     with pytest.raises(ValueError, match="overlaps the frozen test"):
         split_preference_pairs_by_product(
-            [{"meta": {"product_id": "P-1"}}, {"meta": {"product_id": "P-2"}}],
+            [{"meta": {"product_id": "P-test"}}, {"meta": {"product_id": "P-2"}}],
             test_rows,
             validation_fraction=0.2,
         )

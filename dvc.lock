@@ -5,8 +5,8 @@ stages:
     deps:
     - path: pyproject.toml
       hash: md5
-      md5: 83c95c971da1e613a93c5c9a3c8a1c73
-      size: 1840
+      md5: 680f971ff8c5b615191a49f070cde076
+      size: 1916
     - path: src/shoptune/data/download.py
       hash: md5
       md5: 963c74e21d48e26580bf79b2c9b9d578
@@ -49,7 +49,7 @@ stages:
     outs:
     - path: data/raw
       hash: md5
-      md5: 114977bb780352635b96d918495e65c5.dir
+      md5: 184724389276451acc612607787208b9.dir
       size: 2216153
       nfiles: 8
   normalize:
@@ -57,13 +57,13 @@ stages:
     deps:
     - path: data/raw
       hash: md5
-      md5: 114977bb780352635b96d918495e65c5.dir
+      md5: 184724389276451acc612607787208b9.dir
       size: 2216153
       nfiles: 8
     - path: pyproject.toml
       hash: md5
-      md5: 83c95c971da1e613a93c5c9a3c8a1c73
-      size: 1840
+      md5: 680f971ff8c5b615191a49f070cde076
+      size: 1916
     - path: src/shoptune/data/io.py
       hash: md5
       md5: 84707e863b37e01c8753d7c6fc5105f9
@@ -106,3 +106,316 @@ stages:
       hash: md5
       md5: 407d658a7d4c18030dad05ae760041eb
       size: 1646139
+  clean:
+    cmd: python -m shoptune.data.clean
+    deps:
+    - path: data/interim/normalized.jsonl
+      hash: md5
+      md5: 407d658a7d4c18030dad05ae760041eb
+      size: 1646139
+    - path: pyproject.toml
+      hash: md5
+      md5: 680f971ff8c5b615191a49f070cde076
+      size: 1916
+    - path: src/shoptune/data/clean.py
+      hash: md5
+      md5: a3ec6d0b3ac24e42b5ed1f7cc6712996
+      size: 14042
+    - path: src/shoptune/data/io.py
+      hash: md5
+      md5: 84707e863b37e01c8753d7c6fc5105f9
+      size: 3077
+    - path: src/shoptune/data/schemas.py
+      hash: md5
+      md5: 645bdbdad7dd01b998e7fb0588798f89
+      size: 4322
+    - path: src/shoptune/utils/config.py
+      hash: md5
+      md5: 002d61687510b0009ff62eabf2e6d63a
+      size: 2102
+    params:
+      configs/config.yaml:
+        defaults:
+        - data: data
+        - model: model
+        - train: sft
+        - eval: eval
+        - serve: serve
+        - mode: smoke
+        - _self_
+      configs/data/data.yaml:
+        interim_dir: data/interim
+        max_input_chars: 12000
+        max_output_chars: 2000
+        max_system_chars: 2000
+        reports_dir: data/reports
+    outs:
+    - path: data/interim/cleaned.jsonl
+      hash: md5
+      md5: c42bbcc98a3f62356910b3bff20039c6
+      size: 1649589
+    - path: data/reports/clean_report.json
+      hash: md5
+      md5: 231ba90768bb2b4bce51c6b6b2de5cf0
+      size: 201
+  pii:
+    cmd: python -m shoptune.data.pii
+    deps:
+    - path: data/interim/catalog.jsonl
+      hash: md5
+      md5: f2e79cbe71329e9d927622ee65716256
+      size: 337681
+    - path: data/interim/cleaned.jsonl
+      hash: md5
+      md5: c42bbcc98a3f62356910b3bff20039c6
+      size: 1649589
+    - path: pyproject.toml
+      hash: md5
+      md5: 680f971ff8c5b615191a49f070cde076
+      size: 1916
+    - path: src/shoptune/data/io.py
+      hash: md5
+      md5: 84707e863b37e01c8753d7c6fc5105f9
+      size: 3077
+    - path: src/shoptune/data/pii.py
+      hash: md5
+      md5: 99f4bd59dcfa65438274710938093896
+      size: 25131
+    - path: src/shoptune/data/schemas.py
+      hash: md5
+      md5: 645bdbdad7dd01b998e7fb0588798f89
+      size: 4322
+    - path: src/shoptune/utils/config.py
+      hash: md5
+      md5: 002d61687510b0009ff62eabf2e6d63a
+      size: 2102
+    params:
+      configs/config.yaml:
+        defaults:
+        - data: data
+        - model: model
+        - train: sft
+        - eval: eval
+        - serve: serve
+        - mode: smoke
+        - _self_
+      configs/data/data.yaml:
+        interim_dir: data/interim
+        reports_dir: data/reports
+    outs:
+    - path: data/interim/catalog_pii_scrubbed.jsonl
+      hash: md5
+      md5: 753e20643ca4a2d8e5e50b2d9d8bb5a6
+      size: 337650
+    - path: data/interim/pii_scrubbed.jsonl
+      hash: md5
+      md5: 5e1f9400d4a2fb3b6347ee38f4346d7a
+      size: 1649457
+    - path: data/reports/pii_report.json
+      hash: md5
+      md5: 6365a80432334f9ad9d917f9a2003a2d
+      size: 374
+  dedup:
+    cmd: python -m shoptune.data.dedup --input-path
+      data/interim/pii_scrubbed.jsonl
+    deps:
+    - path: data/interim/pii_scrubbed.jsonl
+      hash: md5
+      md5: 5e1f9400d4a2fb3b6347ee38f4346d7a
+      size: 1649457
+    - path: pyproject.toml
+      hash: md5
+      md5: 680f971ff8c5b615191a49f070cde076
+      size: 1916
+    - path: src/shoptune/data/dedup.py
+      hash: md5
+      md5: cc891757114a876fb727f0e962f2c107
+      size: 14574
+    - path: src/shoptune/data/io.py
+      hash: md5
+      md5: 84707e863b37e01c8753d7c6fc5105f9
+      size: 3077
+    - path: src/shoptune/data/schemas.py
+      hash: md5
+      md5: 645bdbdad7dd01b998e7fb0588798f89
+      size: 4322
+    - path: src/shoptune/utils/config.py
+      hash: md5
+      md5: 002d61687510b0009ff62eabf2e6d63a
+      size: 2102
+    params:
+      configs/config.yaml:
+        defaults:
+        - data: data
+        - model: model
+        - train: sft
+        - eval: eval
+        - serve: serve
+        - mode: smoke
+        - _self_
+      configs/data/data.yaml:
+        interim_dir: data/interim
+        near_duplicate_threshold: 0.85
+        reports_dir: data/reports
+    outs:
+    - path: data/interim/deduped.jsonl
+      hash: md5
+      md5: 2a7306679bb0a6410e2a6ce86432dd58
+      size: 1578783
+    - path: data/reports/dedup_report.json
+      hash: md5
+      md5: 787ef24b20cd552897c511d7644e5b1a
+      size: 191
+  teacher_generation:
+    cmd: python -m shoptune.data.catalog --catalog-path
+      data/interim/catalog_pii_scrubbed.jsonl --output-path
+      data/interim/catalog_facts.jsonl && python -m shoptune.data.synthetic
+      generate
+    deps:
+    - path: data/interim/catalog_pii_scrubbed.jsonl
+      hash: md5
+      md5: 753e20643ca4a2d8e5e50b2d9d8bb5a6
+      size: 337650
+    - path: pyproject.toml
+      hash: md5
+      md5: 680f971ff8c5b615191a49f070cde076
+      size: 1916
+    - path: src/shoptune/data/catalog.py
+      hash: md5
+      md5: 5fce3bf847d3257a267ebe45f7e597d6
+      size: 7355
+    - path: src/shoptune/data/prompts/teacher_qa.md
+      hash: md5
+      md5: df80c5dd6e2ff7c66f696d533a606ee0
+      size: 1133
+    - path: src/shoptune/data/synthetic.py
+      hash: md5
+      md5: f064f1fdf05ed760b960567fad3174cc
+      size: 24669
+    - path: src/shoptune/data/teacher.py
+      hash: md5
+      md5: a834422138385b7cb89d2e4ae4905973
+      size: 10428
+    - path: src/shoptune/utils/config.py
+      hash: md5
+      md5: 002d61687510b0009ff62eabf2e6d63a
+      size: 2102
+    params:
+      configs/config.yaml:
+        defaults:
+        - data: data
+        - model: model
+        - train: sft
+        - eval: eval
+        - serve: serve
+        - mode: smoke
+        - _self_
+      configs/data/data.yaml:
+        interim_dir: data/interim
+        synthetic_product_limit:
+        synthetic_unanswerable_ratio: 0.25
+        teacher_api_key_env: OPENAI_API_KEY
+        teacher_backoff_seconds: 1.0
+        teacher_base_url: http://localhost:8000/v1
+        teacher_cache_dir: data/cache/teacher
+        teacher_max_retries: 3
+        teacher_model: local
+        teacher_timeout_seconds: 60.0
+      configs/mode/full.yaml:
+        data:
+          train_examples_per_task: 15000
+          val_examples_per_task: 1000
+          test_examples_per_task: 1000
+          download_sample_size:
+          synthetic_product_limit:
+          synthetic_nli_enabled: true
+      configs/mode/smoke.yaml:
+        data:
+          train_examples_per_task: 500
+          val_examples_per_task: 100
+          test_examples_per_task: 100
+          download_sample_size: 500
+          synthetic_product_limit: 50
+          synthetic_nli_enabled: false
+    outs:
+    - path: data/interim/catalog_facts.jsonl
+      hash: md5
+      md5: 30e024f89e73b7c1355c26c6e8bae0ee
+      size: 109769
+    - path: data/interim/qa_raw.jsonl
+      hash: md5
+      md5: d41d8cd98f00b204e9800998ecf8427e
+      size: 0
+  synthetic_filter:
+    cmd: python -m shoptune.data.synthetic filter
+    deps:
+    - path: data/interim/catalog_facts.jsonl
+      hash: md5
+      md5: 30e024f89e73b7c1355c26c6e8bae0ee
+      size: 109769
+    - path: data/interim/qa_raw.jsonl
+      hash: md5
+      md5: d41d8cd98f00b204e9800998ecf8427e
+      size: 0
+    - path: pyproject.toml
+      hash: md5
+      md5: 680f971ff8c5b615191a49f070cde076
+      size: 1916
+    - path: src/shoptune/data/dedup.py
+      hash: md5
+      md5: cc891757114a876fb727f0e962f2c107
+      size: 14574
+    - path: src/shoptune/data/synthetic.py
+      hash: md5
+      md5: f064f1fdf05ed760b960567fad3174cc
+      size: 24669
+    - path: src/shoptune/eval/metrics_qa.py
+      hash: md5
+      md5: dd7de37f88b4f7f19d92135b1a7d0acd
+      size: 8314
+    - path: src/shoptune/utils/config.py
+      hash: md5
+      md5: 002d61687510b0009ff62eabf2e6d63a
+      size: 2102
+    params:
+      configs/config.yaml:
+        defaults:
+        - data: data
+        - model: model
+        - train: sft
+        - eval: eval
+        - serve: serve
+        - mode: smoke
+        - _self_
+      configs/data/data.yaml:
+        interim_dir: data/interim
+        near_duplicate_threshold: 0.85
+        processed_dir: data/processed
+        synthetic_nli_enabled: true
+        synthetic_nli_model: cross-encoder/nli-deberta-v3-base
+        synthetic_nli_threshold: 0.6
+      configs/mode/full.yaml:
+        data:
+          train_examples_per_task: 15000
+          val_examples_per_task: 1000
+          test_examples_per_task: 1000
+          download_sample_size:
+          synthetic_product_limit:
+          synthetic_nli_enabled: true
+      configs/mode/smoke.yaml:
+        data:
+          train_examples_per_task: 500
+          val_examples_per_task: 100
+          test_examples_per_task: 100
+          download_sample_size: 500
+          synthetic_product_limit: 50
+          synthetic_nli_enabled: false
+    outs:
+    - path: data/interim/qa_filtered.jsonl
+      hash: md5
+      md5: d41d8cd98f00b204e9800998ecf8427e
+      size: 0
+    - path: data/reports/synthetic_filter_report.json
+      hash: md5
+      md5: d53b06cf92c9f4327232ea159db947fa
+      size: 476

@@ -153,3 +153,24 @@ Direct Preference Optimization (DPO) is a training method that teaches a model w
 
 Phase 6 complete
 DPO training, preference evaluation, hallucination analysis, regression checking, and general-capability forgetting evaluation.
+
+## Phase 7.4: catalog retrieval
+
+Start the pgvector database with `make postgres-up`, then install the retrieval
+extras and load Phase 5's `data/interim/catalog_facts.jsonl` using
+`pip install -e ".[retrieval]"` and `make load-catalog`. The `get_facts`
+function returns matching fact IDs and text for a product, ranked by cosine
+similarity. An unknown product returns an empty list.
+
+Copy `.env.example` to `.env` and set a local `POSTGRES_PASSWORD` before starting
+Compose. Set `DATABASE_URL` to match those local Postgres credentials before
+running the loader. Keep the password in local environment configuration rather
+than in source code.
+
+An embedding is a list of 384 numbers that represents a sentence's meaning in a
+space where texts with similar meaning tend to have nearby vectors. At query
+time, pgvector compares a question vector with stored fact vectors using cosine
+distance. Its HNSW index builds a navigable graph connecting nearby vectors;
+search follows promising graph links to find close matches without comparing
+the question against every fact. This is approximate nearest-neighbour search:
+it is fast at catalog scale and can trade a small amount of recall for speed.

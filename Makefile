@@ -1,6 +1,6 @@
 .DEFAULT_GOAL := help
 
-.PHONY: help setup lint format test clean data mlflow-up train-sft train-dpo eval compare regression-check forgetting export serve load-test
+.PHONY: help setup lint format test clean data mlflow-up train-sft train-dpo eval compare regression-check forgetting export serve load-test load-catalog postgres-up
 
 # model: Evaluation target such as zero_shot, few_shot, or sft.
 model ?= zero_shot
@@ -13,6 +13,9 @@ mode ?= smoke
 
 # export_adapter: Local adapter path or MLflow registry name (optionally name@version).
 export_adapter ?= shoptune-dpo
+
+# export_output: Merged-model destination; change it to preserve multiple adapters.
+export_output ?= outputs/export/merged
 
 # train_overrides: Optional Hydra overrides appended to the SFT command.
 train_overrides ?=
@@ -59,6 +62,14 @@ data:
 mlflow-up:
 	docker compose up -d mlflow
 
+# postgres-up: Start Postgres with pgvector for catalog retrieval.
+postgres-up:
+	docker compose up -d postgres
+
+# load-catalog: Embed Phase 5 fact blocks and load them into Postgres.
+load-catalog:
+	python -m shoptune.api.retrieval
+
 # train-sft: Run supervised fine-tuning with the selected Hydra mode.
 train-sft:
 	python -m shoptune.train.sft mode=$(mode) $(train_overrides)
@@ -92,7 +103,7 @@ forgetting:
 
 # export: Merge the selected adapter into a standalone bf16 serving model.
 export:
-	python -m shoptune.serve.export merge --adapter "$(export_adapter)" --mode $(mode)
+	python -m shoptune.serve.export merge --adapter "$(export_adapter)" --mode $(mode) --output "$(export_output)"
 
 # serve: Reserved for the vLLM and API serving stack in Phase 7.
 serve:

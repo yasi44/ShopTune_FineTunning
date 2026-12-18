@@ -1,0 +1,22 @@
+{
+  "example_rows": 1000,
+  "catalog_rows": 500,
+  "presidio_enabled": false,
+  "scrubbed_values": {
+    "email": 0,
+    "phone": 4,
+    "address": 11
+  },
+  "scrubbed_values_by_file": {
+    "examples": {
+      "email": 0,
+      "phone": 4,
+      "address": 10
+    },
+    "catalog": {
+      "email": 0,
+      "phone": 0,
+      "address": 1
+    }
+  }
+}
