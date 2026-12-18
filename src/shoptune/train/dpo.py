@@ -275,7 +275,7 @@ def run_dpo(config: DictConfig) -> Path:
     policy = PeftModel.from_pretrained(model, str(sft_adapter_path), is_trainable=True)
     policy.config.use_cache = False
 
-    use_bf16 = bool(torch.cuda.is_available() and torch.cuda.is_bf16_supported())
+    use_bf16 = bool(torch.cuda.is_available() and torch.cuda.get_device_capability()[0] >= 8)
     use_fp16 = bool(torch.cuda.is_available() and not use_bf16)
     config_hash = _configuration_hash(config)
     dataset_hash = _dataset_hash((train_path, val_path))

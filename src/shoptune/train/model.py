@@ -125,30 +125,30 @@ def load_base_model(cfg: DictConfig) -> Any:
 
         # NF4 is an information-friendly 4-bit distribution for pretrained weights.
         # Double quantization also stores the first quantization scale itself in 4 bits.
-        # bf16 is used for computations because it has the model's numeric range with
-        # lower memory cost than fp32, while preserving more range than fp16.
+        # Hardware support requires compute capability 8.0 or newer. In particular,
+        # Colab T4 GPUs (7.5) must use fp16 even when PyTorch reports emulated bf16 support.
+        supports_bf16 = torch.cuda.is_available() and torch.cuda.get_device_capability()[0] >= 8
+        compute_dtype = torch.bfloat16 if supports_bf16 else torch.float16
         bnb_config = BitsAndBytesConfig(  # type: ignore[no-untyped-call]
             load_in_4bit=True,
             bnb_4bit_quant_type="nf4",
             bnb_4bit_use_double_quant=True,
-            bnb_4bit_compute_dtype=torch.bfloat16,
+            bnb_4bit_compute_dtype=compute_dtype,
         )
         model_kwargs.update(
             {
                 "quantization_config": bnb_config,
                 "device_map": "auto",
-                "torch_dtype": torch.bfloat16,
+                "torch_dtype": compute_dtype,
             }
         )
     else:
-        # CPU and GPUs without bfloat16 support use fp32; CUDA devices use bf16
-        # to keep activations and gradients in a stable training-friendly format.
-        torch_dtype = (
-            torch.bfloat16
-            if torch.cuda.is_available()
-            and getattr(torch.cuda, "is_bf16_supported", lambda: False)()
-            else torch.float32
-        )
+        # Use native bf16 only on compute capability 8.0+; older CUDA GPUs use fp16.
+        if torch.cuda.is_available():
+            supports_bf16 = torch.cuda.get_device_capability()[0] >= 8
+            torch_dtype = torch.bfloat16 if supports_bf16 else torch.float16
+        else:
+            torch_dtype = torch.float32
         model_kwargs.update({"torch_dtype": torch_dtype})
 
     model: Any

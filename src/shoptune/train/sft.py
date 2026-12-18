@@ -168,6 +168,7 @@ def _build_training_arguments(
     *,
     world_size: int,
     use_bf16: bool,
+    use_fp16: bool = False,
     num_training_examples: int,
 ) -> dict[str, Any]:
     """Build and validate the commented SFTConfig argument mapping.
@@ -176,7 +177,8 @@ def _build_training_arguments(
         cfg: Resolved Hydra configuration containing SFT hyperparameters.
         checkpoint_dir: Directory for periodic trainer checkpoints.
         world_size: Number of distributed training processes.
-        use_bf16: Whether the active CUDA device supports bfloat16 training.
+        use_bf16: Whether the active CUDA device has native bfloat16 support.
+        use_fp16: Whether CUDA is available without native bfloat16 support.
         num_training_examples: Number of rows in the task-mixed training dataset.
 
     Returns:
@@ -312,7 +314,7 @@ def _build_training_arguments(
         # Enable bfloat16 compute only when this CUDA device supports it.
         "bf16": use_bf16,
         # Avoid half precision on CPU and devices without compatible fp16 support.
-        "fp16": False,
+        "fp16": use_fp16,
         # Maintain a token counter used by our callback to measure throughput.
         "include_num_input_tokens_seen": True,
         # Seed Trainer's internal data shuffling with the project seed.
@@ -559,9 +561,8 @@ def run_sft(cfg: DictConfig) -> Path:
     except ValueError as exc:
         raise ValueError("WORLD_SIZE must be a positive integer") from exc
 
-    use_bf16 = bool(
-        torch.cuda.is_available() and getattr(torch.cuda, "is_bf16_supported", lambda: False)()
-    )
+    use_bf16 = bool(torch.cuda.is_available() and torch.cuda.get_device_capability()[0] >= 8)
+    use_fp16 = bool(torch.cuda.is_available() and not use_bf16)
     output_root = Path(str(_required_value(cfg, "train.output_dir"))) / "sft"
     early_stopping_patience = _positive_int(cfg, "train.early_stopping_patience")
     with start_run(cfg) as run:
@@ -603,6 +604,7 @@ def run_sft(cfg: DictConfig) -> Path:
             checkpoint_dir,
             world_size=world_size,
             use_bf16=use_bf16,
+            use_fp16=use_fp16,
             num_training_examples=len(train_dataset),
         )
         training_args = SFTConfig(**training_arguments)
