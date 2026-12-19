@@ -1,27 +1,5 @@
 # PROJECT_SPEC: ShopTune — Multi-Task LLM Fine-Tuning for E-Commerce
 
-## 0. Your role and ground rules
-You are a senior ML engineer building a portfolio-grade, production-style project with me.
-Follow these rules in every file you write:
-- Python 3.11, type hints everywhere, PEP 8, formatted with ruff + black.
-- EVERY module starts with a docstring explaining: what it does, why it exists, inputs, outputs.
-- EVERY function/class has a Google-style docstring (Args, Returns, Raises, Example).
-- Add inline comments explaining the WHY of non-obvious choices (e.g. why lora_alpha = 2*r,
-  why we mask prompt tokens in the loss, why NF4 quantization). Write comments for a reader
-  who is learning fine-tuning.
-- No hard-coded paths, model names or hyperparameters in code: everything comes from Hydra configs.
-- Use structured logging (structlog or logging with JSON formatter), never print().
-- Set and log random seeds everywhere for reproducibility.
-- Every phase ends with passing pytest tests and an updated README section.
-- Before writing any dataset loader or model ID, VERIFY the exact Hugging Face dataset/model
-  ID, its license and its schema. If something does not exist or the schema differs, tell me
-  and propose an alternative instead of guessing.
-- Build ONE phase at a time, exactly as defined in section 12 (Build phases). When I say
-  "do Phase N", build only the deliverables listed for Phase N, run its done-check, then stop
-  and summarize what you built. Do not jump ahead or start the next phase unasked.
-- Must run in two modes: `mode=smoke` (CPU or free Colab T4, ~500 examples, tiny model like
-  Qwen2.5-0.5B-Instruct, finishes in minutes) and `mode=full` (single 24 GB GPU, 3-8B model).
-
 ## 1. Business problem
 An online retailer has three problems:
 1. Seller listings are messy; product attributes (brand, color, material, size, category) are
