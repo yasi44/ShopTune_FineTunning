@@ -20,6 +20,7 @@ dependencies = [
     "aiohttp",
     "requests",
     "matplotlib",
+    "fastapi>=0.110",
 ]
 
 [project.optional-dependencies]
@@ -44,6 +45,7 @@ train = [
 dev = [
     "pytest",
     "pytest-cov",
+    "httpx",
     "ruff",
     "black",
     "mypy",
