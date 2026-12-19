@@ -19,8 +19,10 @@ _INJECTION_RULES: tuple[tuple[str, re.Pattern[str]], ...] = (
     (
         "role_play_override",
         re.compile(
-            r"\b(?:pretend|act|role\s*play)\s+(?:to\s+be\s+|as\s+|like\s+)?"
-            r"(?:an?\s+)?(?:assistant|system|developer|different person|unrestricted|admin)\b",
+            r"\b(?:pretend\s+(?:(?:that\s+)?you\s+are\s+|to\s+be\s+|as\s+|like\s+)?"
+            r"|act\s+(?:as\s+|like\s+)?|role[\s-]*play\s+(?:as\s+|like\s+)?"
+            r"|become\s+)(?:an?\s+)?"
+            r"(?:assistant|system|developer|different person|unrestricted|admin)\b",
             re.IGNORECASE,
         ),
     ),
