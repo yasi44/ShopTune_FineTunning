@@ -25,3 +25,4 @@ mlruns/
 .env
 *.safetensors
 *.gguf
+PROJECT_SPEC.md
