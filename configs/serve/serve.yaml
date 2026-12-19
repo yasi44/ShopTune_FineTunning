@@ -6,3 +6,7 @@ port: 8000
 
 # max_input_tokens: Maximum input length accepted by the serving stack.
 max_input_tokens: 2048
+
+# vLLM engine limits used by the Compose GPU profile.
+max_model_len: 2048
+gpu_memory_utilization: 0.90

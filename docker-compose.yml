@@ -1,4 +1,29 @@
 services:
+  vllm:
+    image: vllm/vllm-openai:latest
+    profiles: [gpu]
+    ports:
+      - "8000:8000"
+    environment:
+      HF_TOKEN: ${HF_TOKEN:-}
+    volumes:
+      - ${AWQ_MODEL_PATH:-./outputs/export/awq}:/model:ro
+    command: ["/model", "--host", "0.0.0.0", "--port", "8000", "--max-model-len", "${VLLM_MAX_MODEL_LEN:-2048}", "--gpu-memory-utilization", "${VLLM_GPU_MEMORY_UTILIZATION:-0.90}"]
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+  llama-cpp:
+    image: ghcr.io/ggml-org/llama.cpp:server
+    profiles: [cpu]
+    command: ["-m", "/models/model-Q4_K_M.gguf", "-c", "2048", "--host", "0.0.0.0", "--port", "8000"]
+    ports:
+      - "8000:8000"
+    volumes:
+      - ${GGUF_MODEL_PATH:-./outputs/export/gguf}:/models:ro
   # pgvector supplies the extension and persists catalog data between restarts.
   postgres:
     image: pgvector/pgvector:pg16

@@ -249,7 +249,12 @@ class OpenAICompatModel(ChatTextModel):
         """Generate one response per prompt using chat completions."""
         return self.generate_chat([[{"role": "user", "content": prompt}] for prompt in prompts])
 
-    def generate_chat(self, conversations: list[list[ChatMessage]]) -> list[str]:
+    def generate_chat(
+        self,
+        conversations: list[list[ChatMessage]],
+        *,
+        extra_body: dict[str, Any] | None = None,
+    ) -> list[str]:
         """Generate one response per role-tagged conversation."""
         responses: list[str] = []
         for conversation in conversations:
@@ -258,6 +263,7 @@ class OpenAICompatModel(ChatTextModel):
                 messages=conversation,
                 max_tokens=self.max_new_tokens,
                 temperature=self.temperature,
+                **({"extra_body": extra_body} if extra_body is not None else {}),
             )
             content = completion.choices[0].message.content
             if not isinstance(content, str):

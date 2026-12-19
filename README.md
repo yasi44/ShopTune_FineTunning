@@ -154,6 +154,43 @@ Direct Preference Optimization (DPO) is a training method that teaches a model w
 Phase 6 complete
 DPO training, preference evaluation, hallucination analysis, regression checking, and general-capability forgetting evaluation.
 
+## Phase 7.5: model serving
+
+Export the merged model to AWQ or GGUF before starting a server. Set `AWQ_MODEL_PATH`
+and `GGUF_MODEL_PATH` to the resulting directories in `.env` (defaults are the
+project's `outputs/export/awq` and `outputs/export/gguf`). Start the GPU server
+with `docker compose --profile gpu up vllm`; start the CPU GGUF server with
+`docker compose --profile cpu up llama-cpp`. Both expose the OpenAI-compatible
+API at `http://localhost:8000/v1`. Configure the Python client with
+`model.api_base=http://localhost:8000/v1` and the served model name.
+
+The vLLM service mounts the exported AWQ directory at `/model` and runs
+`vllm/vllm-openai` with `--max-model-len` (default 2048) and
+`--gpu-memory-utilization` (default 0.90); override those with
+`VLLM_MAX_MODEL_LEN` and `VLLM_GPU_MEMORY_UTILIZATION`. These are the current
+vLLM engine flags. The client sends JSON Schema constraints using the current
+`structured_outputs: {json: schema}` API; the older `guided_json` request field
+was removed in vLLM 0.12.0. `ShopTuneClient` applies the `ProductAttributes`
+schema for Task A and `RelevanceLabel` for Task B, then validates the returned
+JSON locally. Task C remains free text.
+
+For multi-LoRA serving, run the vLLM image with `--enable-lora` and
+`--lora-modules <served-name>=<unmerged-adapter-path>` (and mount the adapter
+directory into the container). Send `<served-name>` as the `model` in chat
+completion requests. The base model must match the adapter's recorded base;
+the AWQ service above uses the merged AWQ artifact, so configure the LoRA
+service against its compatible base model rather than loading an adapter on an
+already merged checkpoint.
+
+Continuous batching schedules requests together dynamically: a new request can
+join generation while other requests are still producing tokens, instead of
+waiting for a fixed batch to finish. It improves GPU use and throughput for
+concurrent serving. Guided decoding constrains token choices so the generated
+Task A/B response conforms to the requested JSON schema. It does not guarantee
+that extracted facts are correct or grounded. We use it for these tasks because
+their consumers need predictable keys and label values; Task C benefits from
+natural language and therefore uses unconstrained text.
+
 ## Phase 7.4: catalog retrieval
 
 Start the pgvector database with `make postgres-up`, then install the retrieval
