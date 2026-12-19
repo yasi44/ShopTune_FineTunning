@@ -26,6 +26,9 @@ device: auto
 # api_base: Optional OpenAI-compatible API base URL; null uses the SDK default.
 api_base: null
 
+# request_timeout_seconds: Maximum time to wait for one OpenAI-compatible call.
+request_timeout_seconds: 30.0
+
 # api_key_env: Environment variable containing API credentials; never store the key here.
 # api_key_env: null
 

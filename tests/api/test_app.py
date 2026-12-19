@@ -1,8 +1,16 @@
 """Route tests with injected model and retrieval fakes."""
 
+import fakeredis
 from fastapi.testclient import TestClient
 
-from shoptune.api.app import app, get_model_client, get_retriever
+from shoptune.api.app import (
+    app,
+    get_fallback_generator,
+    get_model_client,
+    get_response_cache,
+    get_retriever,
+)
+from shoptune.api.cache import ResponseCache
 from shoptune.data.schemas import ProductAttributes, RelevanceLabel
 
 
@@ -13,6 +21,8 @@ class FakeClient:
     def generate(self, task, prompt):
         self.calls.append((task, prompt))
         if task == "A":
+            if "broken" in prompt:
+                raise RuntimeError("mock model failure")
             return ProductAttributes(
                 brand="Acme", color="blue", material="cotton", size="M", category="shirt", extra={}
             )
@@ -25,6 +35,9 @@ def setup_client(retriever):
     client = FakeClient()
     app.dependency_overrides[get_model_client] = lambda: client
     app.dependency_overrides[get_retriever] = lambda: retriever
+    app.dependency_overrides[get_response_cache] = lambda: ResponseCache(
+        fakeredis.FakeRedis(decode_responses=True), ttl_seconds=300
+    )
     return client, TestClient(app)
 
 
@@ -60,7 +73,8 @@ def test_answer_question_returns_retrieved_fact_citations():
         json={"product_id": "SKU-1", "question": "What material is it?", "top_k": 3},
     )
     assert response.status_code == 200
-    assert response.json() == {"answer": "It is made of cotton.", "fact_ids": ["fact-material"]}
+    assert response.json()["answer"] == "It is made of cotton."
+    assert response.json()["fact_ids"] == ["fact-material"]
     assert "material: cotton" in client.calls[0][1]
 
 
@@ -73,6 +87,54 @@ def test_answer_question_with_no_facts_returns_empty_citations_without_model_cal
     assert response.json()["fact_ids"] == []
     assert "don't have product information" in response.json()["answer"]
     assert client.calls == []
+
+
+def test_batch_extract_returns_success_and_item_level_failure():
+    client, http = setup_client(lambda *_args: [])
+    response = http.post(
+        "/v1/batch/extract-attributes",
+        json={"products": [{"text": "blue cotton shirt"}, {"text": "broken product"}]},
+    )
+    assert response.status_code == 200
+    results = response.json()["results"]
+    assert results[0]["attributes"]["color"] == "blue"
+    assert results[0]["error"] is None
+    assert results[1]["attributes"] is None
+    assert results[1]["error"] == "mock model failure"
+    assert [result["index"] for result in results] == [0, 1]
+    assert len(client.calls) == 2
+
+
+def test_model_outage_uses_few_shot_fallback_and_marks_response():
+    class DownClient:
+        def __init__(self):
+            self.calls = 0
+
+        def generate(self, _task, _prompt):
+            self.calls += 1
+            raise ConnectionError("model server unavailable")
+
+    down = DownClient()
+    app.dependency_overrides[get_model_client] = lambda: down
+    fallback_calls = []
+
+    def fallback(task, prompt):
+        fallback_calls.append((task, prompt))
+        return ProductAttributes(
+            brand="Acme", color="blue", material="cotton", size="M", category="shirt", extra={}
+        )
+
+    app.dependency_overrides[get_fallback_generator] = lambda: fallback
+    app.dependency_overrides[get_response_cache] = lambda: ResponseCache(
+        fakeredis.FakeRedis(decode_responses=True), ttl_seconds=300
+    )
+    response = TestClient(app).post(
+        "/v1/extract-attributes", json={"text": "Acme blue cotton shirt"}
+    )
+    assert response.status_code == 200
+    assert response.json()["fallback_used"] is True
+    assert down.calls == 3
+    assert len(fallback_calls) == 1
 
 
 def test_invalid_request_bodies_return_422():

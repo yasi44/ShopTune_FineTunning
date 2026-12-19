@@ -1,4 +1,11 @@
 services:
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redis-data:/data
   vllm:
     image: vllm/vllm-openai:latest
     profiles: [gpu]
@@ -64,3 +71,4 @@ services:
 volumes:
   mlflow-data:
   postgres-data:
+  redis-data:

@@ -10,3 +10,10 @@ max_input_tokens: 2048
 # vLLM engine limits used by the Compose GPU profile.
 max_model_len: 2048
 gpu_memory_utilization: 0.90
+
+# Cache and batch limits for the HTTP API.
+cache_ttl_seconds: 300
+batch_max_products: 16
+batch_concurrency: 4
+model_max_retries: 2
+model_retry_backoff_seconds: 0.25

@@ -242,7 +242,18 @@ class OpenAICompatModel(ChatTextModel):
                 f"Set {api_key_env} or configure model.api_base for an OpenAI-compatible endpoint"
             )
 
-        self._client: Any = OpenAI(api_key=api_key or "EMPTY", base_url=api_base)
+        request_timeout = OmegaConf.select(config, "model.request_timeout_seconds", default=30.0)
+        if (
+            isinstance(request_timeout, bool)
+            or not isinstance(request_timeout, int | float)
+            or request_timeout <= 0
+        ):
+            raise ValueError("Hydra config value model.request_timeout_seconds must be positive")
+        self._client: Any = OpenAI(
+            api_key=api_key or "EMPTY",
+            base_url=api_base,
+            timeout=float(request_timeout),
+        )
         self.temperature = float(temperature)
 
     def generate(self, prompts: list[str]) -> list[str]:

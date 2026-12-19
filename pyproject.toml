@@ -21,6 +21,7 @@ dependencies = [
     "requests",
     "matplotlib",
     "fastapi>=0.110",
+    "redis>=5.0",
 ]
 
 [project.optional-dependencies]
@@ -46,6 +47,7 @@ dev = [
     "pytest",
     "pytest-cov",
     "httpx",
+    "fakeredis>=2.20",
     "ruff",
     "black",
     "mypy",

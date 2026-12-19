@@ -20,6 +20,37 @@ class ExtractAttributesResponse(BaseModel):
     size: str | None
     category: str | None
     extra: dict[str, str]
+    suspicious_input: bool = False
+    fallback_used: bool = False
+
+
+class BatchExtractAttributesRequest(BaseModel):
+    """Bounded list of independent product texts for parallel extraction."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    products: list[ExtractAttributesRequest] = Field(
+        min_length=1,
+        max_length=100,
+        examples=[[{"text": "Acme blue cotton shirt"}, {"text": "Leather wallet"}]],
+    )
+
+
+class BatchExtractAttributesItem(BaseModel):
+    """One successful or failed result in a batch response."""
+
+    index: int
+    attributes: ExtractAttributesResponse | None = None
+    error: str | None = None
+    cache_status: str
+    suspicious_input: bool = False
+    fallback_used: bool = False
+
+
+class BatchExtractAttributesResponse(BaseModel):
+    """Per-item results preserving the submitted product order."""
+
+    results: list[BatchExtractAttributesItem]
 
 
 class GradeRelevanceRequest(BaseModel):
@@ -36,6 +67,8 @@ class GradeRelevanceResponse(BaseModel):
 
     label: str
     reason: str
+    suspicious_input: bool = False
+    fallback_used: bool = False
 
 
 class AnswerQuestionRequest(BaseModel):
@@ -53,6 +86,8 @@ class AnswerQuestionResponse(BaseModel):
 
     answer: str = Field(max_length=20_000)
     fact_ids: list[str]
+    suspicious_input: bool = False
+    fallback_used: bool = False
 
 
 class HealthResponse(BaseModel):
