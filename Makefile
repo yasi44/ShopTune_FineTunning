@@ -1,6 +1,6 @@
 .DEFAULT_GOAL := help
 
-.PHONY: help setup lint format test clean data mlflow-up train-sft train-dpo eval compare regression-check forgetting export serve load-test load-catalog postgres-up
+.PHONY: help setup lint format test clean data mlflow-up train-sft train-dpo eval compare regression-check forgetting export serve serve-cpu load-test load-catalog postgres-up
 
 # model: Evaluation target such as zero_shot, few_shot, or sft.
 model ?= zero_shot
@@ -29,7 +29,7 @@ b ?= dpo
 
 # help: List every available Make target and its description.
 help:
-	@python -c "print('Usage: make <target>\n\nTargets:\n  help         List all targets\n  setup        Install the project with development dependencies\n  lint         Run Ruff, Black checks, and mypy\n  format       Format Python code with Ruff and Black\n  test         Run the pytest test suite\n  clean        Remove caches and generated Python/build files\n  data         Reproduce the configured data pipeline with DVC\n  mlflow-up    Start the local MLflow tracking server\n  	train-sft    Run supervised fine-tuning (mode=smoke or full)\n  train-dpo    Train DPO from the configured SFT adapter\n  		eval         Run a baseline or SFT adapter evaluation and refresh reports\n  export       Merge a LoRA adapter into a standalone bf16 model\n  serve        Not implemented yet (Phase 7)\n  load-test    Not implemented yet (Phase 8)')"
+	@python -c "print('Usage: make <target>'); print('Targets: help, setup, lint, format, test, clean, data, mlflow-up, train-sft, train-dpo, eval, compare, regression-check, forgetting, export, serve, serve-cpu, load-test, load-catalog, postgres-up'); print('serve: Start the API with vLLM; serve-cpu: Start the API with llama.cpp')"
 
 # setup: Install the package in editable mode with development dependencies.
 setup:
@@ -105,9 +105,13 @@ forgetting:
 export:
 	python -m shoptune.serve.export merge --adapter "$(export_adapter)" --mode $(mode) --output "$(export_output)"
 
-# serve: Reserved for the vLLM and API serving stack in Phase 7.
+# serve: Start the API, GPU vLLM server, and supporting services.
 serve:
-	@python -c "print('Not implemented yet (Phase 7)')"
+	docker compose up --build -d
+
+# serve-cpu: Start the API with llama.cpp instead of the default vLLM service.
+serve-cpu:
+	docker compose --profile cpu up --build -d api llama-cpp postgres redis mlflow
 
 # load-test: Reserved for the Locust load-test workflow in Phase 8.
 load-test:

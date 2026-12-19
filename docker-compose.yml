@@ -1,21 +1,75 @@
 services:
+  api:
+    build:
+      context: .
+      dockerfile: docker/api/Dockerfile
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-shoptune}:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@postgres:5432/${POSTGRES_DB:-shoptune}
+      SHOPTUNE_REDIS_URL: redis://redis:6379/0
+      SHOPTUNE_API_BASE: http://model-server:8000/v1
+      SHOPTUNE_MODEL_NAME: ${SERVED_MODEL_NAME:-shoptune}
+      MLFLOW_TRACKING_URI: http://mlflow:5000
+      HF_HOME: /home/shoptune/.cache/huggingface
+    ports:
+      - "8001:8000"
+    volumes:
+      - hf-cache:/home/shoptune/.cache/huggingface
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"
+      interval: 30s
+      timeout: 5s
+      start_period: 20s
+      retries: 3
+
   redis:
     image: redis:7-alpine
+    restart: unless-stopped
     ports:
       - "6379:6379"
     command: ["redis-server", "--appendonly", "yes"]
     volumes:
       - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
   vllm:
     image: vllm/vllm-openai:latest
-    profiles: [gpu]
+    restart: unless-stopped
     ports:
       - "8000:8000"
     environment:
       HF_TOKEN: ${HF_TOKEN:-}
+      HF_HOME: /root/.cache/huggingface
     volumes:
       - ${AWQ_MODEL_PATH:-./outputs/export/awq}:/model:ro
-    command: ["/model", "--host", "0.0.0.0", "--port", "8000", "--max-model-len", "${VLLM_MAX_MODEL_LEN:-2048}", "--gpu-memory-utilization", "${VLLM_GPU_MEMORY_UTILIZATION:-0.90}"]
+      - hf-cache:/root/.cache/huggingface
+    command:
+      - /model
+      - --host
+      - 0.0.0.0
+      - --port
+      - "8000"
+      - --served-model-name
+      - ${SERVED_MODEL_NAME:-shoptune}
+      - --max-model-len
+      - ${VLLM_MAX_MODEL_LEN:-2048}
+      - --gpu-memory-utilization
+      - ${VLLM_GPU_MEMORY_UTILIZATION:-0.90}
     deploy:
       resources:
         reservations:
@@ -23,26 +77,61 @@ services:
             - driver: nvidia
               count: all
               capabilities: [gpu]
+    networks:
+      default:
+        aliases:
+          - model-server
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=5)"
+      interval: 30s
+      timeout: 10s
+      start_period: 180s
+      retries: 5
+
   llama-cpp:
     image: ghcr.io/ggml-org/llama.cpp:server
     profiles: [cpu]
-    command: ["-m", "/models/model-Q4_K_M.gguf", "-c", "2048", "--host", "0.0.0.0", "--port", "8000"]
+    restart: unless-stopped
+    command:
+      - -m
+      - /models/${GGUF_MODEL_FILE:-model-Q4_K_M.gguf}
+      - -c
+      - "2048"
+      - --host
+      - 0.0.0.0
+      - --port
+      - "8000"
+      - --alias
+      - ${SERVED_MODEL_NAME:-shoptune}
     ports:
       - "8000:8000"
     volumes:
       - ${GGUF_MODEL_PATH:-./outputs/export/gguf}:/models:ro
-  # pgvector supplies the extension and persists catalog data between restarts.
+    networks:
+      default:
+        aliases:
+          - model-server
+    healthcheck:
+      test: ["CMD-SHELL", "curl --fail --silent http://127.0.0.1:8000/health > /dev/null"]
+      interval: 30s
+      timeout: 10s
+      start_period: 120s
+      retries: 5
+
   postgres:
     image: pgvector/pgvector:pg16
+    restart: unless-stopped
     environment:
-      # Supply the database password through the ignored local .env file.
       POSTGRES_DB: ${POSTGRES_DB:-shoptune}
       POSTGRES_USER: ${POSTGRES_USER:-shoptune}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
     ports:
       - "5432:5432"
     volumes:
-      # Initialization runs only when PostgreSQL creates a fresh data directory.
       - ./docker/postgres/init.sql:/docker-entrypoint-initdb.d/001-init.sql:ro
       - postgres-data:/var/lib/postgresql/data
     healthcheck:
@@ -50,8 +139,10 @@ services:
       interval: 5s
       timeout: 3s
       retries: 10
+
   mlflow:
     image: ghcr.io/mlflow/mlflow:latest
+    restart: unless-stopped
     command:
       - mlflow
       - server
@@ -67,8 +158,19 @@ services:
       - "5000:5000"
     volumes:
       - mlflow-data:/mlflow
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:5000/health', timeout=3)"
+      interval: 30s
+      timeout: 5s
+      start_period: 30s
+      retries: 5
 
 volumes:
+  hf-cache:
   mlflow-data:
   postgres-data:
   redis-data:
