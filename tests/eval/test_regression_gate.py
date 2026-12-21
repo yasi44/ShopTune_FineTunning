@@ -1,6 +1,8 @@
 """Tests for candidate promotion quality and latency checks."""
 
-from shoptune.eval.regression_gate import evaluate_gate, format_gate_table
+from pathlib import Path
+
+from shoptune.eval.regression_gate import evaluate_gate, format_gate_table, load_metrics
 
 
 def _metrics(*, exact_match: float = 0.8, accuracy: float = 0.75, latency_p95: float = 1.0) -> dict:
@@ -60,3 +62,13 @@ def test_gate_fails_when_p95_latency_is_missing():
     assert not result.passed
     assert latency.status == "FAIL"
     assert latency.detail == "missing from candidate"
+
+
+def test_deliberately_worse_fixture_fails_against_committed_ci_baseline():
+    fixture_dir = Path(__file__).resolve().parents[1] / "fixtures"
+    baseline = load_metrics(fixture_dir / "baseline_metrics.json")
+    worse = load_metrics(fixture_dir / "worse_metrics.json")
+    result = evaluate_gate(baseline, worse)
+    assert not result.passed
+    assert result.rows[-1].name == "System p95 latency"
+    assert result.rows[-1].status == "FAIL"
