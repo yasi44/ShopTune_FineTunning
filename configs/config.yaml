@@ -5,6 +5,7 @@ defaults:
   - train: sft
   - eval: eval
   - serve: serve
+  - monitoring: monitoring
   - mode: smoke
   - _self_
 

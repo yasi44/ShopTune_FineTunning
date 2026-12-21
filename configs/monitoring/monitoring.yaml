@@ -1,0 +1,7 @@
+# drift_*: PSI thresholds and feedback JSONL path used by drift-check.
+live_input_path: data/feedback/live.jsonl
+report_dir: reports/drift
+psi_thresholds:
+  input_length: 0.2
+  category: 0.2
+  non_ascii_share: 0.2

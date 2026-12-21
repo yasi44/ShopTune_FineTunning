@@ -13,6 +13,12 @@ bootstrap_samples: 1000
 # regression_threshold: Maximum allowed absolute Task A/B score drop (0.02 = 2 percentage points).
 regression_threshold: 0.02
 
+# latency_increase_threshold: Maximum relative p95 latency increase allowed (0.20 = 20%).
+latency_increase_threshold: 0.20
+
+# production_metrics_path: Local metrics.json used when no production registry version is tagged.
+production_metrics_path: reports/production/metrics.json
+
 # nli_enabled: Load the optional NLI model for faithfulness scores when Task C has labels.
 nli_enabled: false
 
