@@ -1,6 +1,6 @@
 .DEFAULT_GOAL := help
 
-.PHONY: help setup lint format test clean data mlflow-up train-sft train-dpo eval compare regression-check forgetting export serve serve-cpu load-test load-catalog postgres-up
+.PHONY: help setup lint format test clean data mlflow-up train-sft train-dpo eval compare regression-check forgetting export serve serve-cpu load-test load-catalog postgres-up monitoring-up
 
 # model: Evaluation target such as zero_shot, few_shot, or sft.
 model ?= zero_shot
@@ -29,7 +29,7 @@ b ?= dpo
 
 # help: List every available Make target and its description.
 help:
-	@python -c "print('Usage: make <target>'); print('Targets: help, setup, lint, format, test, clean, data, mlflow-up, train-sft, train-dpo, eval, compare, regression-check, forgetting, export, serve, serve-cpu, load-test, load-catalog, postgres-up'); print('serve: Start the API with vLLM; serve-cpu: Start the API with llama.cpp')"
+	@python -c "print('Usage: make <target>'); print('Targets: help, setup, lint, format, test, clean, data, mlflow-up, train-sft, train-dpo, eval, compare, regression-check, forgetting, export, serve, serve-cpu, load-test, load-catalog, postgres-up, monitoring-up'); print('serve: Start the API with vLLM; serve-cpu: Start the API with llama.cpp')"
 
 # setup: Install the package in editable mode with development dependencies.
 setup:
@@ -65,6 +65,10 @@ mlflow-up:
 # postgres-up: Start Postgres with pgvector for catalog retrieval.
 postgres-up:
 	docker compose up -d postgres
+
+# monitoring-up: Start the API, Prometheus scraper, and provisioned Grafana dashboard.
+monitoring-up:
+	docker compose up -d api prometheus grafana
 
 # load-catalog: Embed Phase 5 fact blocks and load them into Postgres.
 load-catalog:

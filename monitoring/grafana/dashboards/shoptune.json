@@ -1,0 +1,72 @@
+{
+  "id": null,
+  "uid": "shoptune-api",
+  "title": "ShopTune API Monitoring",
+  "tags": ["shoptune", "api"],
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "5s",
+  "time": { "from": "now-15m", "to": "now" },
+  "panels": [
+    {
+      "id": 1,
+      "title": "Requests per second",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 0 },
+      "targets": [{ "refId": "A", "expr": "sum by (endpoint) (rate(shoptune_api_requests_total[1m]))", "legendFormat": "{{endpoint}}" }],
+      "fieldConfig": { "defaults": { "unit": "reqps", "min": 0 }, "overrides": [] }
+    },
+    {
+      "id": 2,
+      "title": "Latency p50 / p95 by endpoint",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 0 },
+      "targets": [
+        { "refId": "A", "expr": "histogram_quantile(0.50, sum by (le, endpoint) (rate(shoptune_api_request_duration_seconds_bucket[5m])))", "legendFormat": "p50 {{endpoint}}" },
+        { "refId": "B", "expr": "histogram_quantile(0.95, sum by (le, endpoint) (rate(shoptune_api_request_duration_seconds_bucket[5m])))", "legendFormat": "p95 {{endpoint}}" }
+      ],
+      "fieldConfig": { "defaults": { "unit": "s", "min": 0 }, "overrides": [] }
+    },
+    {
+      "id": 3,
+      "title": "HTTP error rate",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 8, "x": 0, "y": 8 },
+      "targets": [{ "refId": "A", "expr": "sum(rate(shoptune_api_requests_total{status=~\"5..\"}[5m])) / clamp_min(sum(rate(shoptune_api_requests_total[5m])), 1e-9)", "legendFormat": "5xx fraction" }],
+      "fieldConfig": { "defaults": { "unit": "percentunit", "min": 0, "max": 1 }, "overrides": [] }
+    },
+    {
+      "id": 4,
+      "title": "Cache hit rate",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 8, "x": 8, "y": 8 },
+      "targets": [{ "refId": "A", "expr": "sum(rate(shoptune_api_cache_events_total{result=\"hit\"}[5m])) / clamp_min(sum(rate(shoptune_api_cache_events_total[5m])), 1e-9)", "legendFormat": "hit fraction" }],
+      "fieldConfig": { "defaults": { "unit": "percentunit", "min": 0, "max": 1 }, "overrides": [] }
+    },
+    {
+      "id": 5,
+      "title": "JSON validity rate (Tasks A/B)",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 8, "x": 16, "y": 8 },
+      "targets": [{ "refId": "A", "expr": "sum by (task) (rate(shoptune_api_json_outputs_total{result=\"valid\"}[5m])) / clamp_min(sum by (task) (rate(shoptune_api_json_outputs_total[5m])), 1e-9)", "legendFormat": "Task {{task}}" }],
+      "fieldConfig": { "defaults": { "unit": "percentunit", "min": 0, "max": 1 }, "overrides": [] }
+    },
+    {
+      "id": 6,
+      "title": "Task C refusal rate",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 16 },
+      "targets": [{ "refId": "A", "expr": "sum(rate(shoptune_api_qa_responses_total{result=\"refusal\"}[5m])) / clamp_min(sum(rate(shoptune_api_qa_responses_total[5m])), 1e-9)", "legendFormat": "refusal fraction" }],
+      "fieldConfig": { "defaults": { "unit": "percentunit", "min": 0, "max": 1 }, "overrides": [] }
+    },
+    {
+      "id": 7,
+      "title": "Model fallbacks per second",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 16 },
+      "targets": [{ "refId": "A", "expr": "sum by (task) (rate(shoptune_api_fallbacks_total[5m]))", "legendFormat": "Task {{task}}" }],
+      "fieldConfig": { "defaults": { "unit": "ops", "min": 0 }, "overrides": [] }
+    }
+  ]
+}

@@ -57,6 +57,26 @@ docker compose down
 | PostgreSQL (`postgres`) | 5432 | Product and cited-fact storage with pgvector |
 | Redis (`redis`) | 6379 | API response cache |
 | MLflow (`mlflow`) | 5000 | Experiment tracking and model registry |
+| Prometheus (`prometheus`) | 9090 | Scrapes API metrics every 5 seconds |
+| Grafana (`grafana`) | 3000 | Provisioned ShopTune monitoring dashboard |
+
+Start the API and monitoring stack with:
+
+```powershell
+make monitoring-up
+```
+
+Open Prometheus at `http://localhost:9090` and Grafana at
+`http://localhost:3000`. Grafana's default local login is `admin` / `admin`;
+set `GRAFANA_ADMIN_USER` and `GRAFANA_ADMIN_PASSWORD` in `.env` to override it.
+The provisioned Prometheus datasource and ShopTune API Monitoring dashboard load
+automatically. Send API requests to `http://localhost:8001` to populate the charts.
+
+Prometheus pulls a text snapshot from the API's `/metrics` endpoint every five
+seconds and stores timestamped samples. Grafana queries those samples with
+PromQL, then renders the results as time-series charts and rates. A rate needs
+multiple scrapes, so allow a minute or two for request-rate and ratio panels to
+show useful values after sending requests.
 
 Containers communicate over the Compose network using service names as
 hostnames. The API connects to the selected model server through the shared
