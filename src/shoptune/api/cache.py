@@ -10,6 +10,8 @@ from typing import Any, Protocol
 
 import structlog
 
+from shoptune.api.metrics import CACHE_EVENTS
+
 logger = structlog.get_logger("shoptune.api.cache")
 
 
@@ -60,10 +62,12 @@ class ResponseCache:
             if cached is not None:
                 if isinstance(cached, bytes):
                     cached = cached.decode("utf-8")
+                CACHE_EVENTS.labels(result="hit").inc()
                 return json.loads(cached), True
         except Exception as error:
             logger.warning("response_cache_read_failed", error=str(error), endpoint=endpoint)
 
+        CACHE_EVENTS.labels(result="miss").inc()
         value = compute()
         try:
             encoded = json.dumps(value, ensure_ascii=False, separators=(",", ":"))

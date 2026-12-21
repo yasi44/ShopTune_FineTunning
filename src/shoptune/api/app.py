@@ -11,11 +11,23 @@ from uuid import uuid4
 import structlog
 from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.concurrency import run_in_threadpool
+from fastapi.responses import Response as RawResponse
 from redis import Redis
 
 from shoptune.api import retrieval
 from shoptune.api.cache import ResponseCache
 from shoptune.api.guards import GuardResult, inspect_product_text, wrap_product_text
+from shoptune.api.metrics import (
+    FALLBACKS,
+    INJECTION_FLAGS,
+    JSON_VALIDITY,
+    MODEL_CALL_LATENCY,
+    QA_RESPONSES,
+    REQUEST_LATENCY,
+    REQUESTS,
+    metrics_content_type,
+    metrics_payload,
+)
 from shoptune.api.resilience import (
     GenerationOutcome,
     ResilientModelClient,
@@ -118,14 +130,21 @@ def get_resilient_model_client(
 
 def _invoke_model(client: ModelClient, task: str, prompt: str) -> GenerationOutcome:
     """Accept resilient outcomes and plain test/custom client values uniformly."""
+    import time
+
+    started = time.perf_counter()
     result = client.generate(task, prompt)
+    MODEL_CALL_LATENCY.labels(task=task).observe(time.perf_counter() - started)
     if isinstance(result, GenerationOutcome):
+        if result.fallback_used:
+            FALLBACKS.labels(task=task).inc()
         return result
     return GenerationOutcome(result, fallback_used=False)
 
 
 def _log_guard(endpoint: str, result: GuardResult) -> None:
     if result.suspicious:
+        INJECTION_FLAGS.labels(endpoint=endpoint).inc()
         logger.warning(
             "prompt_injection_suspected",
             endpoint=endpoint,
@@ -147,7 +166,12 @@ def _extract_attributes_value(
     result = outcome.value
     if isinstance(result, ProductAttributes):
         result = result.model_dump()
-    response = ExtractAttributesResponse.model_validate(result)
+    try:
+        response = ExtractAttributesResponse.model_validate(result)
+    except Exception:
+        JSON_VALIDITY.labels(task="A", result="invalid").inc()
+        raise
+    JSON_VALIDITY.labels(task="A", result="valid").inc()
     return response.model_copy(
         update={"suspicious_input": guard.suspicious, "fallback_used": outcome.fallback_used}
     ).model_dump()
@@ -168,16 +192,33 @@ async def add_request_id(request: Request, call_next: Callable[..., Any]) -> Any
     clear_contextvars()
     bind_contextvars(request_id=request_id)
     logger.info("request_started", method=request.method, path=request.url.path)
+    import time
+
+    started = time.perf_counter()
     try:
         response = await call_next(request)
     except Exception:
+        route = request.scope.get("route")
+        endpoint = getattr(route, "path", request.url.path)
+        REQUESTS.labels(endpoint=endpoint, status="500").inc()
+        REQUEST_LATENCY.labels(endpoint=endpoint).observe(time.perf_counter() - started)
         logger.exception("request_failed")
         clear_contextvars()
         raise
     response.headers["X-Request-ID"] = request_id
+    route = request.scope.get("route")
+    endpoint = getattr(route, "path", request.url.path)
+    REQUESTS.labels(endpoint=endpoint, status=str(response.status_code)).inc()
+    REQUEST_LATENCY.labels(endpoint=endpoint).observe(time.perf_counter() - started)
     logger.info("request_finished", status_code=response.status_code)
     clear_contextvars()
     return response
+
+
+@app.get("/metrics", include_in_schema=False)
+def prometheus_metrics() -> RawResponse:
+    """Expose process metrics for Prometheus scraping."""
+    return RawResponse(content=metrics_payload(), media_type=metrics_content_type())
 
 
 @app.get("/health", response_model=HealthResponse)
@@ -228,7 +269,12 @@ def grade_relevance(
         result = outcome.value
         if isinstance(result, RelevanceLabel):
             result = result.model_dump()
-        validated = GradeRelevanceResponse.model_validate(result)
+        try:
+            validated = GradeRelevanceResponse.model_validate(result)
+        except Exception:
+            JSON_VALIDITY.labels(task="B", result="invalid").inc()
+            raise
+        JSON_VALIDITY.labels(task="B", result="valid").inc()
         return validated.model_copy(
             update={"suspicious_input": guard.suspicious, "fallback_used": outcome.fallback_used}
         ).model_dump()
@@ -270,8 +316,11 @@ def answer_question(
             f"Product ID: {body.product_id}\nQuestion: {body.question}\n\nFacts:\n{evidence}"
         )
         outcome = _invoke_model(client, "C", prompt)
+        answer = str(outcome.value)
+        refused = answer.strip() == "I don't have that information for this product."
+        QA_RESPONSES.labels(result="refusal" if refused else "answered").inc()
         return AnswerQuestionResponse(
-            answer=str(outcome.value),
+            answer=answer,
             fact_ids=fact_ids,
             suspicious_input=guard.suspicious,
             fallback_used=outcome.fallback_used,
