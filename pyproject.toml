@@ -55,6 +55,7 @@ dev = [
     "pre-commit",
     "dvc",
     "testcontainers>=4.0",
+    "locust>=2.31",
 ]
 
 [tool.setuptools.packages.find]

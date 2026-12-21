@@ -138,6 +138,6 @@ serve:
 serve-cpu:
 	docker compose --profile cpu up --build -d api llama-cpp postgres redis mlflow
 
-# load-test: Reserved for the Locust load-test workflow in Phase 8.
+# load-test: Run 1, 8, and 32 Locust users for 60 seconds each and save reports/load CSVs.
 load-test:
-	@python -c "print('Not implemented yet (Phase 8)')"
+	bash scripts/run_load_test.sh
