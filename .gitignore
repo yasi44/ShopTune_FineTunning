@@ -9,20 +9,27 @@ venv/
 env/
 *.egg-info/
 .pytest_cache/
+.pytest-tmp/
 .mypy_cache/
 .ruff_cache/
 .coverage
 htmlcov/
 
-# Project data and outputs
-data/raw/
-data/interim/
-data/processed/
+# Local data, model adapters, and run artifacts
+data/
 outputs/
 mlruns/
 
+# Also keep adapters and checkpoints out when stored elsewhere.
+**/adapter/
+**/adapters/
+**/checkpoint*/
+**/checkpoints/
+
 # Environment and model artifacts
 .env
+.env.*
+!.env.example
 *.safetensors
 *.gguf
 PROJECT_SPEC.md

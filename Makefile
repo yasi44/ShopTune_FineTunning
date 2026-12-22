@@ -1,6 +1,6 @@
 .DEFAULT_GOAL := help
 
-.PHONY: help setup lint format test clean data mlflow-up train-sft train-dpo eval compare regression-check forgetting export serve serve-cpu load-test load-catalog postgres-up monitoring-up drift-check gate promote
+.PHONY: help setup lint format test docs-check clean data mlflow-up train-sft train-dpo eval compare regression-check forgetting export serve serve-cpu load-test load-catalog postgres-up monitoring-up drift-check gate promote
 
 # model: Evaluation target such as zero_shot, few_shot, or sft.
 model ?= zero_shot
@@ -58,6 +58,10 @@ format:
 # test: Run all tests and report failures.
 test:
 	pytest -q
+
+# docs-check: Validate relative Markdown links and unresolved placeholder markers.
+docs-check:
+	python scripts/docs_check.py
 
 # clean: Remove caches and generated Python/build files.
 clean:

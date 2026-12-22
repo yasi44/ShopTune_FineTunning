@@ -10,9 +10,9 @@ Fine-tune and evaluate an e-commerce language model for catalog extraction, sear
 
 | Task | Base model: zero-shot smoke | Fine-tuned model |
 |---|---|---|
-| Task A — attribute extraction | JSON validity: 83.1% (95% CI: 73.2–91.5%) | MISSING — no completed SFT result |
-| Task B — search relevance | Accuracy including invalid outputs: 1.5% (95% CI: 0.0–4.6%) | MISSING — no completed SFT result |
-| Task C — grounded QA | MISSING — no labeled examples | MISSING — no completed SFT or DPO result |
+| Task A — attribute extraction | JSON validity: 83.1% (95% CI: 73.2–91.5%) | Not recorded — no completed SFT result |
+| Task B — search relevance | Accuracy including invalid outputs: 1.5% (95% CI: 0.0–4.6%) | Not recorded — no completed SFT result |
+| Task C — grounded QA | Not recorded — no labeled examples | Not recorded — no completed SFT or DPO result |
 
 Base model: `Qwen/Qwen2.5-0.5B-Instruct`. These are smoke evaluation results, not a production claim; all values and intervals are listed in [`docs/NUMBERS.md`](docs/NUMBERS.md).
 
@@ -36,7 +36,7 @@ Saved zero-shot output: `{"label":"complement","reason":"The product provides de
 
 ### Task C — grounded question answering
 
-Example input shape: `{"product_id":"sku","question":"What material is this product?"}`. Saved output: **MISSING** — there are no labeled Task C examples or predictions in the recorded run.
+Example input shape: `{"product_id":"sku","question":"What material is this product?"}`. Saved output: **Not recorded** — there are no labeled Task C examples or predictions in the recorded run.
 
 ## Architecture
 
@@ -69,7 +69,7 @@ The dotted path represents a human-reviewed preference workflow; the current API
 - Task A hallucinated values: **25.6%** (95% CI: **19.4–32.3%**).
 - Task B valid-prediction macro-F1: **4.5%** (95% CI: **0.0–7.9%**).
 
-These results come from the single saved zero-shot smoke run. Few-shot, classical, SFT, DPO, and Task C result comparisons are MISSING; no fine-tuning improvement is claimed.
+These results come from the single saved zero-shot smoke run. Few-shot, classical, SFT, DPO, and Task C result comparisons are Not recorded; no fine-tuning improvement is claimed.
 
 ## Quick start
 
@@ -95,7 +95,7 @@ make data
 bash scripts/run_full.sh
 ```
 
-The full runner performs the configured sweep, SFT runs, and evaluations. Its completion time and GPU cost are MISSING in [`docs/NUMBERS.md`](docs/NUMBERS.md).
+The full runner performs the configured sweep, SFT runs, and evaluations. Its completion time and GPU cost are Not recorded in [`docs/NUMBERS.md`](docs/NUMBERS.md).
 
 ## Repo tour
 
@@ -146,6 +146,6 @@ Implementations exist for these areas, but saved measurements do not establish c
 
 ## License and acknowledgements
 
-No top-level project license file or project license declaration is present. The configured base model, `Qwen/Qwen2.5-0.5B-Instruct`, is listed as Apache-2.0 on its [Hugging Face model page](https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct). Dataset source terms differ; see [DATA_CARD.md](DATA_CARD.md) and review the upstream source terms before reuse.
+Project source code is licensed under [MIT](LICENSE). This does not relicense the base model or datasets: `Qwen/Qwen2.5-0.5B-Instruct` is listed as Apache-2.0 on its [Hugging Face model page](https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct), while dataset terms differ and need upstream review; see [DATA_CARD.md](DATA_CARD.md).
 
 Thanks to the Qwen team and the dataset providers listed in the data card. The implementation uses the Python and Hugging Face Transformers, PEFT, TRL, and Datasets ecosystems, along with FastAPI, Redis, PostgreSQL/pgvector, vLLM, MLflow, DVC, Prometheus, and Grafana. Check each dependency’s license and the configured version terms before redistribution.

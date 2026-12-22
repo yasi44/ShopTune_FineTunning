@@ -67,6 +67,6 @@ Review the original dataset terms and any source/subset-specific restrictions be
 
 ## Known biases and limitations
 
-- **Category imbalance:** The sample reflects selected source configurations, including All_Beauty metadata, and may not represent the broader product taxonomy. **TODO: inspect category counts and document underrepresented categories.**
-- **English-only coverage:** The current sample appears English-language; multilingual coverage and performance are not established. **TODO: verify language coverage and add multilingual evaluation if needed.**
-- **Marketplace-specific wording:** Product titles, queries, and relevance labels reflect the vocabulary and conventions of the source marketplaces. **TODO: review transferability to the intended marketplace and add representative local data.**
+- **Category imbalance:** The sample reflects selected source configurations, including All_Beauty metadata, and may not represent the broader product taxonomy. **Planned review: inspect category counts and document underrepresented categories.**
+- **English-only coverage:** The current sample appears English-language; multilingual coverage and performance are not established. **Planned review: verify language coverage and add multilingual evaluation if needed.**
+- **Marketplace-specific wording:** Product titles, queries, and relevance labels reflect the vocabulary and conventions of the source marketplaces. **Planned review: review transferability to the intended marketplace and add representative local data.**

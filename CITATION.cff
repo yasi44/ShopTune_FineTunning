@@ -1,0 +1,11 @@
+cff-version: 1.2.0
+message: "If you use ShopTune, please cite this repository."
+title: "ShopTune: E-commerce language model fine-tuning and evaluation"
+version: 0.1.0
+license: MIT
+repository-code: "https://github.com/yasi44/ShopTune_FineTunning"
+authors:
+  - name: "ShopTune contributors"
+abstract: >-
+  ShopTune explores product attribute extraction, search relevance grading,
+  and catalog-grounded question answering with language models.

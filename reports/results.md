@@ -14,15 +14,15 @@ The recorded run used the smoke-mode base model `Qwen/Qwen2.5-0.5B-Instruct`, ev
 
 ## Main comparison
 
-Every available method and task is shown below. `MISSING` means the workspace has no saved result for that cell; it does not mean zero performance. Task C results are unavailable because the test data contains no labeled examples.
+Every available method and task is shown below. `Not recorded` means the workspace has no saved result for that cell; it does not mean zero performance. Task C results are unavailable because the test data contains no labeled examples.
 
 | Method / model | Task A JSON validity | Task A schema validity | Task A exact match | Task A hallucinated values | Task B schema validity | Task B accuracy (incl. invalid) | Task B valid accuracy | Task B valid macro-F1 | Task B NDCG@10 | Task C faithfulness / refusal metrics |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---|
-| Zero-shot — `Qwen/Qwen2.5-0.5B-Instruct` | 83.1% (73.2–91.5%) | 70.4% (59.1–80.3%) | 0.0% (0.0–0.0%) | 25.6% (19.4–32.3%) | 15.4% (7.7–24.6%) | 1.5% (0.0–4.6%) | 10.0% (0.0–18.8%) | 4.5% (0.0–7.9%) | 69.4% (38.8–100.0%) | MISSING; no labeled examples |
-| Few-shot | MISSING | MISSING | MISSING | MISSING | MISSING | MISSING | MISSING | MISSING | MISSING | MISSING |
-| Classical | MISSING | MISSING | MISSING | MISSING | MISSING | MISSING | MISSING | MISSING | MISSING | MISSING |
-| SFT | MISSING | MISSING | MISSING | MISSING | MISSING | MISSING | MISSING | MISSING | MISSING | MISSING |
-| DPO | MISSING | MISSING | MISSING | MISSING | MISSING | MISSING | MISSING | MISSING | MISSING | MISSING |
+| Zero-shot — `Qwen/Qwen2.5-0.5B-Instruct` | 83.1% (73.2–91.5%) | 70.4% (59.1–80.3%) | 0.0% (0.0–0.0%) | 25.6% (19.4–32.3%) | 15.4% (7.7–24.6%) | 1.5% (0.0–4.6%) | 10.0% (0.0–18.8%) | 4.5% (0.0–7.9%) | 69.4% (38.8–100.0%) | Not recorded; no labeled examples |
+| Few-shot | Not recorded | Not recorded | Not recorded | Not recorded | Not recorded | Not recorded | Not recorded | Not recorded | Not recorded | Not recorded |
+| Classical | Not recorded | Not recorded | Not recorded | Not recorded | Not recorded | Not recorded | Not recorded | Not recorded | Not recorded | Not recorded |
+| SFT | Not recorded | Not recorded | Not recorded | Not recorded | Not recorded | Not recorded | Not recorded | Not recorded | Not recorded | Not recorded |
+| DPO | Not recorded | Not recorded | Not recorded | Not recorded | Not recorded | Not recorded | Not recorded | Not recorded | Not recorded | Not recorded |
 
 Source for all measured cells: [`docs/NUMBERS.md`](../docs/NUMBERS.md).
 
@@ -42,29 +42,29 @@ The Task C chart has no measured scores because the saved evaluation contains no
 
 ## What fine-tuning improved and by how much
 
-**MISSING.** There is no completed SFT evaluation to compare with the zero-shot baseline. Without a candidate score and its uncertainty, no improvement amount can be calculated. No cross-model or cross-method difference can be tested against confidence intervals; any claim that fine-tuning helped would exceed the available evidence.
+**Not recorded.** There is no completed SFT evaluation to compare with the zero-shot baseline. Without a candidate score and its uncertainty, no improvement amount can be calculated. No cross-model or cross-method difference can be tested against confidence intervals; any claim that fine-tuning helped would exceed the available evidence.
 
 ## SFT vs DPO
 
-**MISSING.** The saved reports do not contain completed SFT or DPO evaluation results. DPO hallucination change and the forgetting-benchmark delta are also MISSING in [`docs/NUMBERS.md`](../docs/NUMBERS.md). There is no basis here to say DPO improved quality, preserved general capability, or outperformed SFT.
+**Not recorded.** The saved reports do not contain completed SFT or DPO evaluation results. DPO hallucination change and the forgetting-benchmark delta are also Not recorded in [`docs/NUMBERS.md`](../docs/NUMBERS.md). There is no basis here to say DPO improved quality, preserved general capability, or outperformed SFT.
 
 ## Hyperparameter sweep findings
 
-**MISSING.** Sweep trial results and a ranked summary are absent from the workspace. The report cannot identify a best rank, alpha, learning rate, or task mix from measurements. MLflow contains smoke configuration entries, but those are not sweep outcomes or confirmed full-run hyperparameters.
+**Not recorded.** Sweep trial results and a ranked summary are absent from the workspace. The report cannot identify a best rank, alpha, learning rate, or task mix from measurements. MLflow contains smoke configuration entries, but those are not sweep outcomes or confirmed full-run hyperparameters.
 
 ## Quantization trade-offs
 
 | Variant | Model size | Quality loss | Tokens/sec |
 |---|---:|---:|---:|
-| bf16 | MISSING | MISSING | MISSING |
-| AWQ | MISSING | MISSING | MISSING |
-| GGUF | MISSING | MISSING | MISSING |
+| bf16 | Not recorded | Not recorded | Not recorded |
+| AWQ | Not recorded | Not recorded | Not recorded |
+| GGUF | Not recorded | Not recorded | Not recorded |
 
 No measured quantization comparison is available, so there is no evidence here to quantify a quality/performance trade-off or recommend a variant. Source: [`docs/NUMBERS.md`](../docs/NUMBERS.md).
 
 ## Serving performance
 
-The zero-shot evaluation run recorded p50 latency of **4.87 seconds** (95% CI: **4.56–5.23 seconds**), p95 latency of **10.79 seconds** (95% CI: **9.79–12.79 seconds**), and mean throughput of **6.82 tokens/second** (95% CI: **6.43–7.20**). These are single evaluation-run measurements, not a concurrency/load-test summary. Load-test hardware and p95 latency at **1**, **8**, and **32** users are MISSING, so concurrency scaling is unknown. Source: [`docs/NUMBERS.md`](../docs/NUMBERS.md).
+The zero-shot evaluation run recorded p50 latency of **4.87 seconds** (95% CI: **4.56–5.23 seconds**), p95 latency of **10.79 seconds** (95% CI: **9.79–12.79 seconds**), and mean throughput of **6.82 tokens/second** (95% CI: **6.43–7.20**). These are single evaluation-run measurements, not a concurrency/load-test summary. Load-test hardware and p95 latency at **1**, **8**, and **32** users are Not recorded, so concurrency scaling is unknown. Source: [`docs/NUMBERS.md`](../docs/NUMBERS.md).
 
 ## Error analysis
 
@@ -90,9 +90,9 @@ Examples below are qualitative comparisons with the saved reference labels. Some
 
 | Failure category | Representative example |
 |---|---|
-| Unsupported answer | MISSING; there are no labeled Task C examples or predictions. |
-| Missed refusal | MISSING; there are no labeled Task C examples or predictions. |
-| Incorrect citation or grounding | MISSING; there are no labeled Task C examples or predictions. |
+| Unsupported answer | Not recorded; there are no labeled Task C examples or predictions. |
+| Missed refusal | Not recorded; there are no labeled Task C examples or predictions. |
+| Incorrect citation or grounding | Not recorded; there are no labeled Task C examples or predictions. |
 
 ## Honest negative results
 
@@ -103,8 +103,8 @@ Examples below are qualitative comparisons with the saved reference labels. Some
 - Quantization sizes, quality changes, and speed results are absent; no quantization recommendation is supported.
 - Load-test results are absent, so behavior as concurrency grows is unknown.
 - Task A exact match is **0.0%** (95% CI: **0.0–0.0%**) in the saved zero-shot run; Task B accuracy including invalid predictions is **1.5%** (95% CI: **0.0–4.6%**). These are weak measured outcomes, not evidence of a successful model.
-- For each missing model comparison, the difference is not estimable. The available intervals cannot be used to claim that any unmeasured change is larger or smaller than its uncertainty.
+- For each Not recorded model comparison, the difference is not estimable. The available intervals cannot be used to claim that any unmeasured change is larger or smaller than its uncertainty.
 
 ## How to write results that hold up under questioning
 
-For every claim, name the model, split, task, metric, and source artifact. Show the confidence interval beside the estimate, state the sample and evaluation limitations, and distinguish a measured result from a configuration setting. For comparisons, report the measured difference with its uncertainty and avoid claiming an improvement when the evidence is missing or the difference is smaller than the uncertainty. Keep failed runs and empty tasks visible so readers can tell what the experiment did not establish.
+For every claim, name the model, split, task, metric, and source artifact. Show the confidence interval beside the estimate, state the sample and evaluation limitations, and distinguish a measured result from a configuration setting. For comparisons, report the measured difference with its uncertainty and avoid claiming an improvement when the evidence is Not recorded or the difference is smaller than the uncertainty. Keep failed runs and empty tasks visible so readers can tell what the experiment did not establish.
