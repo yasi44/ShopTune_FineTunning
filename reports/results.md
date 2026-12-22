@@ -1,39 +1,110 @@
-# Evaluation results
+# Results
 
-Comparison of 1 saved run(s). Cells include 95% confidence intervals when recorded.
+## Summary
 
-## Model comparison
+- The only saved evaluation is a zero-shot smoke run of `Qwen/Qwen2.5-0.5B-Instruct` on the test split; no completed fine-tuned model result is recorded.
+- Task A JSON validity was **83.1%** (95% CI: **73.2–91.5%**), while exact match was **0.0%** (95% CI: **0.0–0.0%**).
+- Task B accuracy including invalid outputs was **1.5%** (95% CI: **0.0–4.6%**); macro-F1 on valid predictions was **4.5%** (95% CI: **0.0–7.9%**).
+- Task C has no labeled test examples, so no grounded QA result is available.
+- Fine-tuning gains, sweep choices, quantization trade-offs, and load-test behavior cannot be established from the saved evidence.
 
-| Model | Split | A JSON validity | A schema validity | A exact match | A hallucinated values | A brand F1 | A category F1 | A color F1 | A material F1 | A size F1 | B schema validity | B accuracy (incl. invalid) | B accuracy (valid only) | B macro-F1 (valid only) | B NDCG@10 | C faithfulness | C correct refusal | C false refusal | C LLM judge score | System p50 latency | System p95 latency | System mean tokens/sec | System cost per 1k requests |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Qwen/Qwen2.5-0.5B-Instruct | test | 83.1% (95% CI: 73.2-91.5%) | 70.4% (95% CI: 59.1-80.3%) | 0.0% (95% CI: 0.0-0.0%) | 25.6% (95% CI: 19.4-32.3%) | 0.0% (95% CI: 0.0-0.0%) | 0.0% (95% CI: 0.0-0.0%) | 0.0% (95% CI: 0.0-0.0%) | 0.0% (95% CI: 0.0-0.0%) | 0.0% (95% CI: 0.0-0.0%) | 15.4% (95% CI: 7.7-24.6%) | 1.5% (95% CI: 0.0-4.6%) | 10.0% (95% CI: 0.0-18.8%) | 4.5% (95% CI: 0.0-7.9%) | 69.4% (95% CI: 38.8-100.0%) | n/a | n/a | n/a | n/a | 4.87 s (95% CI: 4.56-5.23 s) | 10.79 s (95% CI: 9.79-12.79 s) | 6.82 (95% CI: 6.43-7.20) | n/a |
+## Setup
 
-## Notes
+The recorded run used the smoke-mode base model `Qwen/Qwen2.5-0.5B-Instruct`, evaluated on the test split. The metrics artifact records **136** total examples: **71** for attribute extraction and **65** for search relevance; there were no Task C examples. The run config used greedy generation and bootstrap confidence intervals; values below retain the reported 95% confidence intervals. The source artifacts are [`metrics.json`](runs/Qwen_Qwen2.5-0.5B-Instruct/metrics.json) and [`predictions.jsonl`](runs/Qwen_Qwen2.5-0.5B-Instruct/predictions.jsonl).
 
-### Step 5.5 run status
+## Main comparison
 
-1. The smoke task mix already uses equal weights: Attribute extraction 1.0, Search relevance 1.0, Grounded QA 1.0.
-2. The current smoke split contains zero Grounded QA rows, so training skipped Task C and normalized the active mix to 0.5 / 0.5 for Tasks A/B.
-3. Smoke SFT dependencies were restored, but the training process produced no confirmed adapter before it was stopped.
-4. SFT evaluation and few-shot evaluation could not produce honest Task C metrics in this run.
-5. This is not a comparison with a previous SFT row: no completed SFT row exists in the saved report, and no metrics were fabricated.
+Every available method and task is shown below. `MISSING` means the workspace has no saved result for that cell; it does not mean zero performance. Task C results are unavailable because the test data contains no labeled examples.
 
-- Qwen/Qwen2.5-0.5B-Instruct (test), C faithfulness: no labeled rows for this task; the evaluation runner skips unlabeled tasks.
-- Qwen/Qwen2.5-0.5B-Instruct (test), C correct refusal: no labeled rows for this task; the evaluation runner skips unlabeled tasks.
-- Qwen/Qwen2.5-0.5B-Instruct (test), C false refusal: no labeled rows for this task; the evaluation runner skips unlabeled tasks.
-- Qwen/Qwen2.5-0.5B-Instruct (test), C LLM judge score: no labeled rows for this task; the evaluation runner skips unlabeled tasks.
-- Qwen/Qwen2.5-0.5B-Instruct (test), System cost per 1k requests: input and output token prices are not configured.
-- Detailed Task A per-attribute precision/recall, including extra fields, remain in each run's metrics.json.
-- Lower hallucination and false-refusal rates are better; other scores are higher-is-better.
+| Method / model | Task A JSON validity | Task A schema validity | Task A exact match | Task A hallucinated values | Task B schema validity | Task B accuracy (incl. invalid) | Task B valid accuracy | Task B valid macro-F1 | Task B NDCG@10 | Task C faithfulness / refusal metrics |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---|
+| Zero-shot — `Qwen/Qwen2.5-0.5B-Instruct` | 83.1% (73.2–91.5%) | 70.4% (59.1–80.3%) | 0.0% (0.0–0.0%) | 25.6% (19.4–32.3%) | 15.4% (7.7–24.6%) | 1.5% (0.0–4.6%) | 10.0% (0.0–18.8%) | 4.5% (0.0–7.9%) | 69.4% (38.8–100.0%) | MISSING; no labeled examples |
+| Few-shot | MISSING | MISSING | MISSING | MISSING | MISSING | MISSING | MISSING | MISSING | MISSING | MISSING |
+| Classical | MISSING | MISSING | MISSING | MISSING | MISSING | MISSING | MISSING | MISSING | MISSING | MISSING |
+| SFT | MISSING | MISSING | MISSING | MISSING | MISSING | MISSING | MISSING | MISSING | MISSING | MISSING |
+| DPO | MISSING | MISSING | MISSING | MISSING | MISSING | MISSING | MISSING | MISSING | MISSING | MISSING |
 
-## Task charts
+Source for all measured cells: [`docs/NUMBERS.md`](../docs/NUMBERS.md).
 
-### Task A - Attribute extraction
+### Task A — attribute extraction
 
-![Task A - Attribute extraction](charts/task_a_metrics.png)
-### Task B - Search relevance
+![Task A metrics](charts/task_a_metrics.png)
 
-![Task B - Search relevance](charts/task_b_metrics.png)
-### Task C - Grounded QA
+### Task B — search relevance
 
-![Task C - Grounded QA](charts/task_c_metrics.png)
+![Task B metrics](charts/task_b_metrics.png)
+
+### Task C — grounded QA
+
+![Task C metrics](charts/task_c_metrics.png)
+
+The Task C chart has no measured scores because the saved evaluation contains no labeled Task C rows.
+
+## What fine-tuning improved and by how much
+
+**MISSING.** There is no completed SFT evaluation to compare with the zero-shot baseline. Without a candidate score and its uncertainty, no improvement amount can be calculated. No cross-model or cross-method difference can be tested against confidence intervals; any claim that fine-tuning helped would exceed the available evidence.
+
+## SFT vs DPO
+
+**MISSING.** The saved reports do not contain completed SFT or DPO evaluation results. DPO hallucination change and the forgetting-benchmark delta are also MISSING in [`docs/NUMBERS.md`](../docs/NUMBERS.md). There is no basis here to say DPO improved quality, preserved general capability, or outperformed SFT.
+
+## Hyperparameter sweep findings
+
+**MISSING.** Sweep trial results and a ranked summary are absent from the workspace. The report cannot identify a best rank, alpha, learning rate, or task mix from measurements. MLflow contains smoke configuration entries, but those are not sweep outcomes or confirmed full-run hyperparameters.
+
+## Quantization trade-offs
+
+| Variant | Model size | Quality loss | Tokens/sec |
+|---|---:|---:|---:|
+| bf16 | MISSING | MISSING | MISSING |
+| AWQ | MISSING | MISSING | MISSING |
+| GGUF | MISSING | MISSING | MISSING |
+
+No measured quantization comparison is available, so there is no evidence here to quantify a quality/performance trade-off or recommend a variant. Source: [`docs/NUMBERS.md`](../docs/NUMBERS.md).
+
+## Serving performance
+
+The zero-shot evaluation run recorded p50 latency of **4.87 seconds** (95% CI: **4.56–5.23 seconds**), p95 latency of **10.79 seconds** (95% CI: **9.79–12.79 seconds**), and mean throughput of **6.82 tokens/second** (95% CI: **6.43–7.20**). These are single evaluation-run measurements, not a concurrency/load-test summary. Load-test hardware and p95 latency at **1**, **8**, and **32** users are MISSING, so concurrency scaling is unknown. Source: [`docs/NUMBERS.md`](../docs/NUMBERS.md).
+
+## Error analysis
+
+Examples below are qualitative comparisons with the saved reference labels. Some reference labels appear sparse, so disagreement with a label alone does not establish that the model output is factually false. Task C has no prediction rows and cannot support representative examples.
+
+### Task A — attribute extraction
+
+| Failure category | Representative example |
+|---|---|
+| Invalid JSON output | For a footwear product, the prediction ended inside an unterminated JSON string and could not be parsed. |
+| Predicted value disagrees with a null reference field | For a boot listing, the prediction supplied `brand: Lucchese` while the reference brand field was null. The product input itself includes the brand, so this may reflect an incomplete reference label. |
+| Wrong field or value relative to the reference | For a glove listing, the reference records the product type under `extra.type`; the prediction instead puts a material description in `size` and emits other unsupported fields. |
+
+### Task B — search relevance
+
+| Failure category | Representative example |
+|---|---|
+| Invalid response schema from an overlong reason | For an item whose reference label is `exact`, the model response failed validation because its reason exceeded the schema word limit. |
+| Relevance label mismatch | For an item whose reference label is `exact`, the prediction is `complement`. |
+| Repeated `complement` prediction across distinct relevance classes | For an item whose reference label is `irrelevant`, the prediction is `complement`; the saved valid predictions also show `complement` for exact and substitute references. |
+
+### Task C — grounded QA
+
+| Failure category | Representative example |
+|---|---|
+| Unsupported answer | MISSING; there are no labeled Task C examples or predictions. |
+| Missed refusal | MISSING; there are no labeled Task C examples or predictions. |
+| Incorrect citation or grounding | MISSING; there are no labeled Task C examples or predictions. |
+
+## Honest negative results
+
+- No completed trained adapter or confirmed final model is available, so this report does not claim SFT or DPO gains.
+- Task C generation/filtering has no input examples, and Task C evaluation has no labeled examples; grounded QA is unmeasured.
+- Few-shot and classical results are absent, so they cannot be compared with the zero-shot run.
+- Sweep results are absent, so no best hyperparameter setting is established.
+- Quantization sizes, quality changes, and speed results are absent; no quantization recommendation is supported.
+- Load-test results are absent, so behavior as concurrency grows is unknown.
+- Task A exact match is **0.0%** (95% CI: **0.0–0.0%**) in the saved zero-shot run; Task B accuracy including invalid predictions is **1.5%** (95% CI: **0.0–4.6%**). These are weak measured outcomes, not evidence of a successful model.
+- For each missing model comparison, the difference is not estimable. The available intervals cannot be used to claim that any unmeasured change is larger or smaller than its uncertainty.
+
+## How to write results that hold up under questioning
+
+For every claim, name the model, split, task, metric, and source artifact. Show the confidence interval beside the estimate, state the sample and evaluation limitations, and distinguish a measured result from a configuration setting. For comparisons, report the measured difference with its uncertainty and avoid claiming an improvement when the evidence is missing or the difference is smaller than the uncertainty. Keep failed runs and empty tasks visible so readers can tell what the experiment did not establish.
