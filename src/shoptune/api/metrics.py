@@ -1,4 +1,4 @@
-"""Prometheus metrics and helpers for API inference instrumentation"""
+"""Prometheus metrics and helpers for API inference instrumentation."""
 
 from __future__ import annotations
 

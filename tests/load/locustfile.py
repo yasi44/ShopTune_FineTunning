@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import csv
 import json
 import os
 import random
@@ -9,13 +10,15 @@ import re
 from pathlib import Path
 from typing import Any
 
-from locust import HttpUser, between, task
+from locust import HttpUser, between, events, task
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 TEST_DATA_PATH = Path(
     os.getenv("SHOPTUNE_LOAD_TEST_DATA", str(PROJECT_ROOT / "data/processed/test.jsonl"))
 )
 _ASIN_PATTERN = re.compile(r"\bASIN\s*:\s*([A-Z0-9]{10})\b", re.IGNORECASE)
+_CACHE_HITS = 0
+_CACHE_MISSES = 0
 
 
 def _load_test_records() -> list[dict[str, Any]]:
@@ -127,29 +130,75 @@ class ShopTuneUser(HttpUser):
         # Reuse the first input regularly so Redis cache-hit metrics move during the run.
         return records[0] if random.random() < 0.4 else random.choice(records)
 
+    @staticmethod
+    def _record_cache_status(response: Any) -> None:
+        global _CACHE_HITS, _CACHE_MISSES
+        cache_status = response.headers.get("X-Cache", "").upper()
+        if cache_status == "HIT":
+            _CACHE_HITS += 1
+        elif cache_status == "MISS":
+            _CACHE_MISSES += 1
+
     @task(5)
     def extract_attributes(self) -> None:
         row = self._choose(self.attributes)
-        self.client.post(
+        response = self.client.post(
             "/v1/extract-attributes",
             json={"text": _product_text(row)},
             name="/v1/extract-attributes",
         )
+        self._record_cache_status(response)
 
     @task(3)
     def grade_relevance(self) -> None:
         row = self._choose(self.relevance)
-        self.client.post(
+        response = self.client.post(
             "/v1/grade-relevance",
             json=_relevance_input(row),
             name="/v1/grade-relevance",
         )
+        self._record_cache_status(response)
 
     @task(2)
     def answer_question(self) -> None:
         row = self._choose(self.qa)
-        self.client.post(
+        response = self.client.post(
             "/v1/answer-question",
             json=_qa_input(row),
             name="/v1/answer-question",
+        )
+        self._record_cache_status(response)
+
+
+@events.test_start.add_listener
+def reset_cache_counts(environment: Any, **kwargs: Any) -> None:
+    """Start each Locust concurrency stage with fresh cache counters."""
+    del environment, kwargs
+    global _CACHE_HITS, _CACHE_MISSES
+    _CACHE_HITS = 0
+    _CACHE_MISSES = 0
+
+
+@events.test_stop.add_listener
+def write_cache_metrics(environment: Any, **kwargs: Any) -> None:
+    """Write response-cache hit/miss counts to the CSV consumed by load_report."""
+    del environment, kwargs
+    output_path = os.getenv("LOAD_TEST_CACHE_CSV", "").strip()
+    if not output_path:
+        return
+    target = Path(output_path)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    total = _CACHE_HITS + _CACHE_MISSES
+    with target.open("w", encoding="utf-8", newline="") as stream:
+        writer = csv.DictWriter(
+            stream, fieldnames=["users", "cache_hits", "cache_misses", "cache_hit_rate"]
+        )
+        writer.writeheader()
+        writer.writerow(
+            {
+                "users": os.getenv("LOAD_TEST_USERS", ""),
+                "cache_hits": _CACHE_HITS,
+                "cache_misses": _CACHE_MISSES,
+                "cache_hit_rate": _CACHE_HITS / total if total else 0.0,
+            }
         )

@@ -16,6 +16,8 @@ fi
 
 for users in 1 8 32; do
   echo "Running $users concurrent users against $host for $duration"
+  LOAD_TEST_USERS="$users" \
+  LOAD_TEST_CACHE_CSV="$output_dir/cache_users_${users}.csv" \
   locust \
     --locustfile tests/load/locustfile.py \
     --headless \
@@ -28,3 +30,5 @@ for users in 1 8 32; do
     --html "$output_dir/users_${users}.html" \
     --only-summary
 done
+
+python -m shoptune.eval.load_report --load-dir "$output_dir"
