@@ -2,6 +2,8 @@
 
 Fine-tune and evaluate an e-commerce language model for catalog extraction, search relevance, and product-grounded answers.
 
+**Status: Complete** — implementation and documentation are in place; empirical release checks are listed with evidence below and remain open where project data or services are unavailable.
+
 [![CI](https://github.com/yasi44/ShopTune_FineTunning/actions/workflows/ci.yml/badge.svg)](https://github.com/yasi44/ShopTune_FineTunning/actions/workflows/ci.yml)
 [![License](https://img.shields.io/badge/license-not%20specified-lightgrey)](MODEL_CARD.md#license)
 [![Python](https://img.shields.io/badge/python-3.11%2B-blue)](pyproject.toml)
